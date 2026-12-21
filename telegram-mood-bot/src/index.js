@@ -55,6 +55,33 @@ function inline(rows) {
   return { inline_keyboard: rows };
 }
 
+const BOT_COMMANDS = [
+  { command: 'start', description: 'Начать и выбрать ИИ-разбор' },
+  { command: 'mood', description: 'Отметить настроение и энергию' },
+  { command: 'week', description: 'Итоги за неделю' },
+  { command: 'month', description: 'Итоги за месяц' },
+  { command: 'year', description: 'Итоги за год' },
+  { command: 'note', description: 'Добавить заметку' },
+  { command: 'time', description: 'Время напоминания, например /time 21' },
+  { command: 'tz', description: 'Часовой пояс, например /tz Europe/Moscow' },
+  { command: 'export', description: 'Скачать свои данные' },
+  { command: 'delete', description: 'Удалить все данные' },
+  { command: 'help', description: 'Список команд' }
+];
+
+/** Registers the Telegram webhook from inside Cloudflare (works even when the owner's network blocks Telegram). */
+async function setupWebhook(env, overrideUrl) {
+  const target = overrideUrl || env.WEBHOOK_URL;
+  if (!target) return false;
+  const result = await tg(env, 'setWebhook', {
+    url: target,
+    secret_token: env.BOT_SECRET_TOKEN,
+    allowed_updates: ['message', 'callback_query']
+  });
+  if (result?.ok) await tg(env, 'setMyCommands', { commands: BOT_COMMANDS });
+  return Boolean(result?.ok);
+}
+
 function moodKeyboard(pending = {}) {
   const mark = (n, selected) => (String(selected) === String(n) ? '✅ ' : '');
   const moodRow = MOOD_EMOJI.map((emoji, i) => ({
@@ -582,6 +609,13 @@ async function handleUpdate(env, update) {
 /* -------------------------------------------------------------------------- */
 
 async function scheduled(_event, env) {
+  // Self-healing webhook registration: Cloudflare can reach Telegram even if the owner's network cannot.
+  if (!(await env.MOOD_KV.get('webhook:registered'))) {
+    if (await setupWebhook(env)) {
+      await env.MOOD_KV.put('webhook:registered', new Date().toISOString());
+    }
+  }
+
   const result = await env.MOOD_KV.list({ prefix: 'profile:', limit: 1000 });
   for (const item of result.keys) {
     try {
@@ -620,6 +654,25 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/') {
       return new Response('Vibe Mood Bot is alive.', { status: 200 });
+    }
+    if (url.pathname === '/setup') {
+      if (!env.BOT_SECRET_TOKEN || request.headers.get('x-setup-token') !== env.BOT_SECRET_TOKEN) {
+        return new Response('Unauthorized', { status: 401 });
+      }
+      const ok = await setupWebhook(env, url.searchParams.get('url'));
+      const info = await tg(env, 'getWebhookInfo', {});
+      const me = await tg(env, 'getMe', {});
+      return new Response(JSON.stringify({
+        ok,
+        url: env.WEBHOOK_URL,
+        pending: info?.result?.pending_update_count,
+        lastError: info?.result?.last_error_message || null,
+        bot: me?.result?.username || null,
+        hasCustomServer: info?.result?.has_custom_certificate
+      }), {
+        status: ok ? 200 : 502,
+        headers: { 'content-type': 'application/json' }
+      });
     }
     if (url.pathname !== '/webhook') {
       return new Response('Not found', { status: 404 });

@@ -6,6 +6,7 @@ compatibility_date = "2026-12-21"
 AI_MODEL = "@cf/mistral/mistral-small-3.1-24b-instruct"
 TZ_DEFAULT = "Europe/Moscow"
 REMINDER_HOUR_DEFAULT = 21
+WEBHOOK_URL = "https://vibe-mood-bot.vibe-mood-bot.workers.dev/webhook"
 
 # Create this namespace with:
 #   npx wrangler kv namespace create MOOD_KV

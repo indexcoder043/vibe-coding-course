@@ -2,6 +2,13 @@
 
 Личный Telegram-дневник настроения: ежедневные отметки, заметки, итоги за неделю/месяц/год и мягкие рекомендации. Работает **бесплатно** на Cloudflare Workers + KV + Workers AI.
 
+## Уже запущено
+
+- Бот: [@forketreaper_bot](https://t.me/forketreaper_bot)
+- Worker: `https://vibe-mood-bot.vibe-mood-bot.workers.dev`
+- Вебхук зарегистрирован, `pending_update_count = 0`, ошибок нет.
+- Первым, кто напишет боту `/start`, становится единственным владельцем.
+
 ## Что умеет
 
 - `/mood` — кнопки настроения 1–5, энергии 1–5, теги (`сон`, `работа`, `спорт`, `общение`, `деньги`, `здоровье`) и поле для заметки.
@@ -83,21 +90,24 @@ https://vibe-mood-bot.<ваш-аккаунт>.workers.dev
 
 ### 6. Подключите вебхук
 
-Откройте в браузере (подставьте свои значения):
+Обычно это **не нужно**: Worker сам регистрирует вебхук при первом cron-запуске (раз в час) — достаточно просто задеплоить код. Если хочется сразу, вызовите защищённый endpoint (секрет уже лежит в Wrangler):
 
 ```
-https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://vibe-mood-bot.<аккаунт>.workers.dev/webhook&secret_token=<BOT_SECRET_TOKEN>
+GET https://vibe-mood-bot.vibe-mood-bot.workers.dev/setup
+Header: x-setup-token: <BOT_SECRET_TOKEN>
 ```
 
-В ответе должно быть `"ok":true`. Проверить состояние можно так:
+В ответе будет `{"ok":true,...}` — вебхук и список команд зарегистрированы. Endpoint автоматически возвращает `getWebhookInfo` и `getMe` для проверки.
+
+Ручной способ (если ваша сеть блокирует Cloudflare, но открыт Telegram API):
 
 ```
-https://api.telegram.org/bot<BOT_TOKEN>/getWebhookInfo
+https://api.telegram.org/bot<BOT_TOKEN>/setWebhook?url=https://vibe-mood-bot.vibe-mood-bot.workers.dev/webhook&secret_token=<BOT_SECRET_TOKEN>
 ```
 
 ### 7. Проверьте в Telegram
 
-Найдите своего бота по `@username`, отправьте `/start`, нажмите «🤖 Разрешить ИИ», затем `/mood`, `/week`.
+Откройте [@forketreaper_bot](https://t.me/forketreaper_bot), отправьте `/start`, нажмите «🤖 Разрешить ИИ», затем `/mood`, `/week`.
 
 ## Обновление кода
 
