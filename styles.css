@@ -1315,3 +1315,134 @@ code, pre {
     transition-duration: 0.01ms !important;
   }
 }
+/* ===========================
+   Support / Donations
+   =========================== */
+.support-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.support-points {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.support-point {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.support-point-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: var(--purple-100);
+  color: var(--purple-600);
+  font-weight: 700;
+}
+
+.support-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: var(--shadow-lg);
+}
+
+.support-card-label {
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--purple-600);
+  margin-bottom: 12px;
+}
+
+.support-card h3 {
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: #1F1631;
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+
+.support-card-text {
+  color: var(--text-muted);
+  line-height: 1.75;
+  font-size: 0.95rem;
+  margin-bottom: 22px;
+}
+
+.support-btn {
+  width: 100%;
+  font-size: 1rem;
+  min-height: 54px;
+}
+
+.support-note {
+  margin-top: 14px;
+  color: #6E6282;
+  font-size: 0.82rem;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.support-alt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #EFEAF8;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.support-alt-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.alt-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--purple-50);
+  border: 1px solid #E2D8F7;
+  color: #6A5589;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.nav-support {
+  color: var(--purple-700) !important;
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .support-inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .support-card {
+    padding: 24px;
+  }
+}
