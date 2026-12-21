@@ -12,7 +12,7 @@ REMINDER_HOUR_DEFAULT = 21
 # Then paste the returned id into the field below.
 [[kv_namespaces]]
 binding = "MOOD_KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "dd16f07de4d547cdaa8207b83aff0e05"
 
 [ai]
 binding = "AI"
