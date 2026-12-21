@@ -144,7 +144,7 @@ const translations = {
     "support.cardTitle": "Buy the creator a coffee",
     "support.cardText": "Your support helps create more beginner-friendly lessons and examples.",
     "support.button": "Support on Boosty",
-    "support.note": "You'll be redirected to a secure donation page. Replace this link with your own Boosty/Ko-fi page when ready.",
+    "support.note": "You'll be redirected to the creator's Boosty page. Any amount helps a lot. 💜",
     "support.altLabel": "Also works with:",
 
     "footer.tagline": "A friendly guide to building with AI. Made for beginners.",
@@ -290,7 +290,7 @@ const translations = {
     "support.cardTitle": "Угостите автора кофе",
     "support.cardText": "Ваша поддержка помогает создавать больше понятных уроков и примеров для новичков.",
     "support.button": "Поддержать на Boosty",
-    "support.note": "Вы перейдёте на безопасную страницу доната. Когда будет готов ваш личный кабинет, замените ссылку на свою страницу Boosty/Ko-fi.",
+    "support.note": "Вы перейдёте на страницу автора в Boosty. Любая сумма очень помогает. 💜",
     "support.altLabel": "Также подойдут:",
 
     "footer.tagline": "Дружелюбный гид по созданию проектов с ИИ. Для новичков.",
