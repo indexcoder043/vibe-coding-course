@@ -6,8 +6,8 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 
 ## 🌐 Live site / Сайт
 
-- GitHub Pages: _will be added after publishing_  
-- Repository: _will be added after publishing_
+- GitHub Pages: https://indexcoder043.github.io/vibe-coding-course/
+- Repository: https://github.com/indexcoder043/vibe-coding-course
 
 ## ✨ Features / Возможности
 
