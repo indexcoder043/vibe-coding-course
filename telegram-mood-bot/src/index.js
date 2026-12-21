@@ -1,0 +1,653 @@
+/**
+ * Vibe Mood Bot — private Telegram mood tracker.
+ *
+ * Runs on Cloudflare Workers:
+ *  - Webhook at /webhook handles messages and inline buttons
+ *  - KV stores only one owner's entries, settings and note flow state
+ *  - Workers AI analyses notes for week/month/year digests (opt-in)
+ *  - Hourly cron sends reminders and periodic summaries
+ *
+ * No secrets in source. BOT_TOKEN and BOT_SECRET_TOKEN come from Wrangler secrets.
+ */
+
+const TG_API = 'https://api.telegram.org/bot';
+const MOOD_EMOJI = ['😞', '🙁', '😐', '🙂', '😄'];
+const TAGS = ['сон', 'работа', 'спорт', 'общение', 'деньги', 'здоровье'];
+const DEFAULT_TZ = 'Europe/Moscow';
+
+const PERIODS = {
+  week: { days: 7, label: 'неделю' },
+  month: { days: 30, label: 'месяц' },
+  year: { days: 365, label: 'год' }
+};
+
+/* -------------------------------------------------------------------------- */
+/* Telegram helpers                                                           */
+/* -------------------------------------------------------------------------- */
+
+function apiUrl(env, method) {
+  return `${TG_API}${env.BOT_TOKEN}/${method}`;
+}
+
+async function tg(env, method, payload) {
+  try {
+    const response = await fetch(apiUrl(env, method), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!data.ok) console.error(`Telegram ${method} failed:`, JSON.stringify(data));
+    return data;
+  } catch (error) {
+    console.error(`Telegram ${method} threw:`, error);
+    return { ok: false };
+  }
+}
+
+async function sendMessage(env, chatId, text, replyMarkup) {
+  const payload = { chat_id: chatId, text: String(text).slice(0, 4000) };
+  if (replyMarkup) payload.reply_markup = replyMarkup;
+  return tg(env, 'sendMessage', payload);
+}
+
+function inline(rows) {
+  return { inline_keyboard: rows };
+}
+
+function moodKeyboard(pending = {}) {
+  const mark = (n, selected) => (String(selected) === String(n) ? '✅ ' : '');
+  const moodRow = MOOD_EMOJI.map((emoji, i) => ({
+    text: `${mark(i + 1, pending.mood)}${emoji} ${i + 1}`,
+    callback_data: `m${i + 1}`
+  }));
+  const energyRow = [1, 2, 3, 4, 5].map((n) => ({
+    text: `${mark(n, pending.energy)}⚡${n}`,
+    callback_data: `e${n}`
+  }));
+  const tagRow = TAGS.map((tag) => ({
+    text: `${(pending.tags || []).includes(tag) ? '✅ ' : ''}# ${tag}`,
+    callback_data: `t:${tag}`
+  }));
+  return inline([
+    moodRow,
+    energyRow,
+    tagRow,
+    [
+      { text: '✍️ Заметка', callback_data: 'note' },
+      { text: '✅ Сохранить', callback_data: 'save' }
+    ]
+  ]);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Time helpers                                                               */
+/* -------------------------------------------------------------------------- */
+
+function localParts(date, timeZone) {
+  const tz = timeZone || DEFAULT_TZ;
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+    weekday: 'short'
+  });
+  const parts = {};
+  for (const part of formatter.formatToParts(date)) parts[part.type] = part.value;
+  return {
+    year: parts.year,
+    date: `${parts.year}-${parts.month}-${parts.day}`,
+    md: `${parts.month}-${parts.day}`,
+    hour: Number(parts.hour) % 24,
+    weekday: parts.weekday
+  };
+}
+
+function shiftDate(isoDate, days) {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/* -------------------------------------------------------------------------- */
+/* KV / profile helpers                                                       */
+/* -------------------------------------------------------------------------- */
+
+async function getOwner(env) {
+  return env.MOOD_KV.get('owner');
+}
+
+async function ensureOwner(env, chatId) {
+  const owner = await getOwner(env);
+  if (!owner) {
+    await env.MOOD_KV.put('owner', String(chatId));
+    return true;
+  }
+  return String(owner) === String(chatId);
+}
+
+async function getProfile(env, chatId) {
+  const key = `profile:${chatId}`;
+  let profile = await env.MOOD_KV.get(key, 'json');
+  if (!profile) {
+    profile = {
+      chatId: String(chatId),
+      tz: env.TZ_DEFAULT || DEFAULT_TZ,
+      reminderHour: Number(env.REMINDER_HOUR_DEFAULT || 21),
+      consentAi: false,
+      createdAt: new Date().toISOString()
+    };
+    await env.MOOD_KV.put(key, JSON.stringify(profile));
+  }
+  return profile;
+}
+
+async function saveProfile(env, chatId, profile) {
+  await env.MOOD_KV.put(`profile:${chatId}`, JSON.stringify(profile));
+}
+
+async function getState(env, chatId) {
+  return env.MOOD_KV.get(`state:${chatId}`, 'json');
+}
+
+async function saveState(env, chatId, state) {
+  await env.MOOD_KV.put(`state:${chatId}`, JSON.stringify(state), { expirationTtl: 3600 });
+}
+
+async function clearState(env, chatId) {
+  await env.MOOD_KV.delete(`state:${chatId}`);
+}
+
+async function listEntries(env, chatId) {
+  const result = await env.MOOD_KV.list({ prefix: `entry:${chatId}:`, limit: 1000 });
+  const entries = [];
+  for (const key of result.keys) {
+    const value = await env.MOOD_KV.get(key.name, 'json');
+    if (value) entries.push({ key: key.name, ...value });
+  }
+  return entries.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+}
+
+async function latestEntry(env, chatId, date) {
+  const prefix = date ? `entry:${chatId}:${date}` : `entry:${chatId}:`;
+  const result = await env.MOOD_KV.list({ prefix, limit: 1000 });
+  if (!result.keys.length) return null;
+  const key = result.keys[result.keys.length - 1].name;
+  return { key, value: await env.MOOD_KV.get(key, 'json') };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Check-in flow                                                              */
+/* -------------------------------------------------------------------------- */
+
+async function startCheckIn(env, chatId) {
+  await saveState(env, chatId, { mode: 'choosing', mood: null, energy: null, tags: [], note: '' });
+  await sendMessage(
+    env,
+    chatId,
+    'Как ты сейчас?\nВыбери настроение, энергию и теги. Можно добавить заметку — тогда ИИ сможет понять лучше (если ты это разрешил).',
+    moodKeyboard()
+  );
+}
+
+async function saveEntry(env, chatId, state) {
+  if (!state || !state.mood) {
+    await sendMessage(env, chatId, 'Сначала выбери настроение кнопкой 1–5.');
+    return;
+  }
+  const profile = await getProfile(env, chatId);
+  const now = new Date();
+  const local = localParts(now, profile.tz);
+  const key = `entry:${chatId}:${now.toISOString().replace(/[:.]/g, '-')}`;
+  const entry = {
+    date: local.date,
+    ts: now.toISOString(),
+    mood: Number(state.mood),
+    energy: Number(state.energy || 0),
+    tags: Array.isArray(state.tags) ? state.tags : [],
+    note: String(state.note || '').slice(0, 2000)
+  };
+  await env.MOOD_KV.put(key, JSON.stringify(entry));
+  await clearState(env, chatId);
+
+  const suffix = entry.energy ? `, энергия ${entry.energy}/5` : '';
+  await sendMessage(
+    env,
+    chatId,
+    `Сохранено: настроение ${entry.mood}/5${suffix}.${entry.note ? ' Заметка добавлена.' : ''}`,
+    inline([[ { text: '✍️ Добавить заметку', callback_data: 'addnote' } ]])
+  );
+}
+
+async function handleCallback(env, callback) {
+  const chatId = callback.message.chat.id;
+  const data = callback.data || '';
+  await tg(env, 'answerCallbackQuery', { callback_query_id: callback.id });
+
+  // Consent for AI analysis
+  if (data === 'cyes' || data === 'cno') {
+    const profile = await getProfile(env, chatId);
+    profile.consentAi = data === 'cyes';
+    await saveProfile(env, chatId, profile);
+    await sendMessage(
+      env,
+      chatId,
+      profile.consentAi
+        ? 'ИИ-разбор включён. Текст заметок будет отправляться в модель только для твоих отчётов. Отключить можно заново через /start.'
+        : 'Ок, без ИИ. Отчёты будут считаться по простым правилам.'
+    );
+    return;
+  }
+
+  // Mood / energy / tag buttons
+  const moodMatch = data.match(/^m([1-5])$/);
+  const energyMatch = data.match(/^e([1-5])$/);
+  const tagMatch = data.match(/^t:(.+)$/);
+  if (moodMatch || energyMatch || tagMatch) {
+    const state = (await getState(env, chatId)) || { mode: 'choosing', tags: [] };
+    state.mode = 'choosing';
+    if (moodMatch) state.mood = Number(moodMatch[1]);
+    if (energyMatch) state.energy = Number(energyMatch[1]);
+    if (tagMatch) {
+      const tag = tagMatch[1];
+      state.tags = state.tags || [];
+      state.tags = state.tags.includes(tag) ? state.tags.filter((t) => t !== tag) : [...state.tags, tag];
+    }
+    await saveState(env, chatId, state);
+    await tg(env, 'editMessageReplyMarkup', {
+      chat_id: chatId,
+      message_id: callback.message.message_id,
+      reply_markup: moodKeyboard(state)
+    });
+    return;
+  }
+
+  if (data === 'save') {
+    await saveEntry(env, chatId, await getState(env, chatId));
+    return;
+  }
+
+  if (data === 'note') {
+    const state = (await getState(env, chatId)) || { mode: 'choosing', tags: [] };
+    state.mode = 'await_note';
+    await saveState(env, chatId, state);
+    await sendMessage(env, chatId, 'Напиши пару предложений о том, как прошёл день. Это сохранится только в твоей отметке.');
+    return;
+  }
+
+  if (data === 'addnote') {
+    const profile = await getProfile(env, chatId);
+    const today = localParts(new Date(), profile.tz).date;
+    const latest = await latestEntry(env, chatId, today);
+    if (!latest || !latest.value) {
+      await sendMessage(env, chatId, 'Сегодня ещё нет отметки. Сначала /mood.');
+      return;
+    }
+    await saveState(env, chatId, { mode: 'await_note_attach', key: latest.key });
+    await sendMessage(env, chatId, 'Напиши заметку — добавлю её к последней отметке за сегодня.');
+  }
+}
+
+async function handleText(env, chatId, text) {
+  const state = await getState(env, chatId);
+  if (!state || !state.mode) {
+    await sendMessage(env, chatId, 'Напиши /mood, чтобы отметить настроение, или /help для списка команд.');
+    return;
+  }
+  if (state.mode === 'await_note') {
+    state.note = text.slice(0, 2000);
+    state.mode = 'choosing';
+    await saveEntry(env, chatId, state);
+    return;
+  }
+  if (state.mode === 'await_note_attach' && state.key) {
+    const entry = await env.MOOD_KV.get(state.key, 'json');
+    if (!entry) {
+      await clearState(env, chatId);
+      await sendMessage(env, chatId, 'Не нашёл отметку. Попробуй /note ещё раз.');
+      return;
+    }
+    entry.note = [entry.note, text].filter(Boolean).join(' ').slice(0, 2000);
+    await env.MOOD_KV.put(state.key, JSON.stringify(entry));
+    await clearState(env, chatId);
+    await sendMessage(env, chatId, 'Заметка сохранена. Спасибо, что поделился.');
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reports                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function buildStats(entries, days, timeZone) {
+  const cutoff = shiftDate(localParts(new Date(), timeZone).date, -(days - 1));
+  const list = entries.filter((e) => e && e.date && e.date >= cutoff);
+  if (!list.length) return null;
+
+  const moods = list.map((e) => Number(e.mood || 0)).filter((n) => n > 0);
+  const energies = list.map((e) => Number(e.energy || 0)).filter((n) => n > 0);
+  const avg = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0);
+  const tagCounts = {};
+  for (const entry of list) for (const tag of entry.tags || []) tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+
+  const sorted = [...list].sort((a, b) => Number(b.mood) - Number(a.mood));
+  const lowDays = list.filter((e) => Number(e.mood) <= 2).length;
+  const notes = list.map((e) => e.note).filter(Boolean).join(' ').slice(0, 1200);
+
+  return {
+    count: list.length,
+    avgMood: avg(moods),
+    avgEnergy: avg(energies),
+    best: sorted[0] || null,
+    worst: sorted[sorted.length - 1] || null,
+    lowDays,
+    tagCounts,
+    notes
+  };
+}
+
+function ruleAdvice(stats) {
+  const tips = [];
+  if (stats.avgEnergy && stats.avgEnergy < 3) tips.push('Добавь 10-минутную прогулку или растяжку в середине дня — это быстрее поднимает энергию, чем кофе.');
+  if ((stats.tagCounts['сон'] || 0) >= 2 && stats.avgMood < 3.2) tips.push('Пару вечеров подряд ложись на 20–30 минут раньше и убери телефон за 20 минут до сна.');
+  if ((stats.tagCounts['работа'] || 0) >= 3 && stats.avgMood < 3.2) tips.push('Разбей рабочий день на блоки по 50 минут с 10-минутными перерывами и заранее реши, когда день заканчивается.');
+  if ((stats.tagCounts['спорт'] || 0) === 0) tips.push('Один маленький день движения: 15 минут пешком или домашняя тренировка — без цели «стать спортсменом».');
+  if ((stats.tagCounts['общение'] || 0) >= 2 && stats.avgMood >= 3.5) tips.push('Общение явно помогает — запланируй один короткий созвон или кофе с человеком на эту неделю.');
+  if (stats.lowDays >= 3) tips.push('Тяжёлых дней было несколько. Поговори с доверенным человеком или обратись к специалисту — это нормально и помогает.');
+  if (!tips.length) tips.push('Оставь один маленький приятный ритуал на каждый день: музыка, короткая прогулка или любимый чай.');
+  return tips.slice(0, 3);
+}
+
+async function aiAdvice(env, stats, label) {
+  const model = env.AI_MODEL || '@cf/mistral/mistral-small-3.1-24b-instruct';
+  const tags = Object.entries(stats.tagCounts).map(([k, v]) => `${k}: ${v}`).join(', ') || 'нет';
+  const prompt = [
+    'Ты заботливый, но реалистичный помощник по самочувствию. Отвечай только на русском языке.',
+    `Период: ${label}. Оценок: ${stats.count}. Среднее настроение: ${stats.avgMood.toFixed(1)}/5. Средняя энергия: ${stats.avgEnergy.toFixed(1)}/5.`,
+    `Дней с настроением 1–2: ${stats.lowDays}. Теги: ${tags}.`,
+    `Заметки пользователя (только его собственные): ${stats.notes || 'нет'}.`,
+    'Правила: не ставь диагнозов, не давай медицинских предписаний, не обещай исцеления. Если низких дней 3 или больше, мягко предложи поговорить с доверенным человеком или специалистом.',
+    'Верни максимум 900 символов тремя блоками без markdown-разметки:',
+    '1) Кратко: что происходило',
+    '2) Связи: что влияло на состояние',
+    '3) Три конкретных действия на следующий период'
+  ].join('\n');
+
+  try {
+    const result = await env.AI.run(model, {
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 500,
+      temperature: 0.4
+    });
+    const text = typeof result?.response === 'string'
+      ? result.response
+      : String(result?.result?.response || '').trim();
+    return text || ruleAdvice(stats).join('\n');
+  } catch (error) {
+    console.error('Workers AI failed:', error);
+    return ruleAdvice(stats).join('\n');
+  }
+}
+
+function formatReport(label, stats, advice, usedAi) {
+  const lines = [
+    `📊 Итоги за ${label}`,
+    `Отметок: ${stats.count}. Настроение: ${stats.avgMood ? stats.avgMood.toFixed(1) : '—'}/5, энергия: ${stats.avgEnergy ? stats.avgEnergy.toFixed(1) : '—'}/5.`,
+    `Лучший день: ${stats.best?.date || '—'} (${stats.best?.mood || '—'}/5).`,
+    `Самый тяжёлый: ${stats.worst?.date || '—'} (${stats.worst?.mood || '—'}/5).`,
+    `Дней с настроением 1–2: ${stats.lowDays}.`,
+    '',
+    usedAi ? '🤖 Разбор заметок:' : '📏 Разбор по правилам:',
+    advice
+  ];
+  return lines.join('\n').slice(0, 3800);
+}
+
+async function sendReport(env, chatId, period, profile) {
+  const defined = PERIODS[period];
+  if (!defined) return;
+  const entries = await listEntries(env, chatId);
+  const stats = buildStats(entries, defined.days, profile.tz);
+  if (!stats) {
+    await sendMessage(env, chatId, `За ${defined.label} пока нет отметок. Напиши /mood, когда будешь готов.`);
+    return;
+  }
+  const useAi = Boolean(profile.consentAi);
+  const advice = useAi ? await aiAdvice(env, stats, defined.label) : ruleAdvice(stats).join('\n');
+  await sendMessage(env, chatId, formatReport(defined.label, stats, advice, useAi));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Commands                                                                   */
+/* -------------------------------------------------------------------------- */
+
+async function handleCommand(env, chatId, text) {
+  const parts = text.split(/\s+/);
+  const command = parts[0].split('@')[0].toLowerCase();
+
+  if (command === '/start') {
+    await getProfile(env, chatId);
+    await sendMessage(
+      env,
+      chatId,
+      [
+        'Привет. Это личный дневник настроения.',
+        '',
+        '/mood — отметить настроение, энергию, теги и заметку',
+        '/week /month /year — итоги и советы',
+        '/time 21 — время ежедневного напоминания',
+        '/tz Europe/Moscow — часовой пояс',
+        '/note — добавить заметку к сегодняшней отметке',
+        '/export — скачать свои данные',
+        '/delete — удалить все данные',
+        '',
+        'Разрешить ИИ-разбор заметок? Без него отчёты считаются по простым правилам.'
+      ].join('\n'),
+      inline([
+        [
+          { text: '🤖 Разрешить ИИ', callback_data: 'cyes' },
+          { text: '📏 Только правила', callback_data: 'cno' }
+        ]
+      ])
+    );
+    return;
+  }
+
+  if (command === '/help') {
+    await sendMessage(env, chatId, '/mood\n/week\n/month\n/year\n/note\n/time 21\n/tz Europe/Moscow\n/export\n/delete');
+    return;
+  }
+
+  if (command === '/mood') {
+    await startCheckIn(env, chatId);
+    return;
+  }
+
+  if (['/week', '/month', '/year'].includes(command)) {
+    const profile = await getProfile(env, chatId);
+    await sendMessage(env, chatId, 'Считаю итоги…');
+    await sendReport(env, chatId, command.slice(1), profile);
+    return;
+  }
+
+  if (command === '/note') {
+    const profile = await getProfile(env, chatId);
+    const today = localParts(new Date(), profile.tz).date;
+    const latest = await latestEntry(env, chatId, today);
+    if (!latest) {
+      await sendMessage(env, chatId, 'Сегодня ещё нет отметки. Сначала /mood.');
+      return;
+    }
+    await saveState(env, chatId, { mode: 'await_note_attach', key: latest.key });
+    await sendMessage(env, chatId, 'Напиши заметку — добавлю её к последней отметке за сегодня.');
+    return;
+  }
+
+  if (command === '/time' || command === '/tz') {
+    const profile = await getProfile(env, chatId);
+    const value = parts[1];
+    if (!value) {
+      await sendMessage(env, chatId, `Сейчас: напоминание в ${profile.reminderHour}:00, часовой пояс ${profile.tz}.`);
+      return;
+    }
+    if (command === '/time') {
+      const hour = Number(value);
+      if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+        await sendMessage(env, chatId, 'Укажи час от 0 до 23, например /time 21.');
+        return;
+      }
+      profile.reminderHour = hour;
+    } else {
+      try {
+        new Intl.DateTimeFormat('en-CA', { timeZone: value }).format(new Date());
+      } catch {
+        await sendMessage(env, chatId, 'Не знаю такой часовой пояс. Пример: Europe/Moscow.');
+        return;
+      }
+      profile.tz = value;
+    }
+    await saveProfile(env, chatId, profile);
+    await sendMessage(env, chatId, `Готово: напоминание в ${profile.reminderHour}:00 (${profile.tz}).`);
+    return;
+  }
+
+  if (command === '/export') {
+    const entries = await listEntries(env, chatId);
+    const profile = await getProfile(env, chatId);
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), profile, entries }, null, 2);
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('document', new Blob([payload], { type: 'application/json' }), 'mood-data.json');
+    try {
+      await fetch(apiUrl(env, 'sendDocument'), { method: 'POST', body: form });
+    } catch (error) {
+      console.error('Export failed:', error);
+      await sendMessage(env, chatId, 'Не получилось выгрузить данные. Попробуй позже.');
+    }
+    return;
+  }
+
+  if (command === '/delete') {
+    const lists = await Promise.all([
+      env.MOOD_KV.list({ prefix: `entry:${chatId}:`, limit: 1000 }),
+      env.MOOD_KV.list({ prefix: `digest:${chatId}:`, limit: 1000 })
+    ]);
+    for (const item of lists) for (const key of item.keys) await env.MOOD_KV.delete(key.name);
+    await clearState(env, chatId);
+    const fresh = {
+      chatId: String(chatId),
+      tz: env.TZ_DEFAULT || DEFAULT_TZ,
+      reminderHour: Number(env.REMINDER_HOUR_DEFAULT || 21),
+      consentAi: false,
+      createdAt: new Date().toISOString()
+    };
+    await saveProfile(env, chatId, fresh);
+    await sendMessage(env, chatId, 'Все отметки и заметки удалены. Начнём заново.');
+    return;
+  }
+
+  await sendMessage(env, chatId, 'Не знаю команду. Напиши /help.');
+}
+
+/* -------------------------------------------------------------------------- */
+/* Update routing                                                             */
+/* -------------------------------------------------------------------------- */
+
+async function handleUpdate(env, update) {
+  if (update.callback_query) {
+    await handleCallback(env, update.callback_query);
+    return;
+  }
+  const message = update.message;
+  if (!message) return;
+  const chatId = message.chat.id;
+
+  if (!(await ensureOwner(env, chatId))) {
+    await sendMessage(env, chatId, 'Это личный дневник одного человека. У него пока нет доступа для других.');
+    return;
+  }
+
+  const text = String(message.text || '').trim();
+  if (text.startsWith('/')) {
+    await handleCommand(env, chatId, text);
+    return;
+  }
+  await handleText(env, chatId, text);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Scheduled reminders and digests                                            */
+/* -------------------------------------------------------------------------- */
+
+async function scheduled(_event, env) {
+  const result = await env.MOOD_KV.list({ prefix: 'profile:', limit: 1000 });
+  for (const item of result.keys) {
+    try {
+      const profile = await env.MOOD_KV.get(item.name, 'json');
+      if (!profile || !profile.chatId) continue;
+      const local = localParts(new Date(), profile.tz || env.TZ_DEFAULT || DEFAULT_TZ);
+      const targetHour = Number.isInteger(profile.reminderHour)
+        ? profile.reminderHour
+        : Number(env.REMINDER_HOUR_DEFAULT || 21);
+      if (local.hour !== targetHour || local.date === profile.lastReminderDate) continue;
+
+      profile.lastReminderDate = local.date;
+      await saveProfile(env, profile.chatId, profile);
+
+      if (local.md === '01-01') {
+        await sendReport(env, profile.chatId, 'year', profile);
+      } else if (local.md.endsWith('-01')) {
+        await sendReport(env, profile.chatId, 'month', profile);
+      } else if (local.weekday === 'Sun') {
+        await sendReport(env, profile.chatId, 'week', profile);
+      } else {
+        await sendMessage(env, profile.chatId, 'Как настроение сегодня? Отметь /mood — это займёт 10 секунд.', moodKeyboard());
+      }
+    } catch (error) {
+      console.error('Scheduled job error for', item.name, error);
+    }
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Worker entry point                                                         */
+/* -------------------------------------------------------------------------- */
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === '/') {
+      return new Response('Vibe Mood Bot is alive.', { status: 200 });
+    }
+    if (url.pathname !== '/webhook') {
+      return new Response('Not found', { status: 404 });
+    }
+    if (request.method !== 'POST') {
+      return new Response('Method not allowed', { status: 405 });
+    }
+    const provided = request.headers.get('x-telegram-bot-api-secret-token');
+    if (!env.BOT_SECRET_TOKEN || provided !== env.BOT_SECRET_TOKEN) {
+      return new Response('Unauthorized', { status: 401 });
+    }
+
+    let update;
+    try {
+      update = await request.json();
+    } catch {
+      return new Response('Bad JSON', { status: 400 });
+    }
+
+    try {
+      await handleUpdate(env, update);
+    } catch (error) {
+      console.error('handleUpdate error:', error);
+    }
+    return new Response('OK', { status: 200 });
+  },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(scheduled(event, env));
+  }
+};

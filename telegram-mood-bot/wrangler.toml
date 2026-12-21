@@ -1,0 +1,22 @@
+name = "vibe-mood-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+
+[vars]
+AI_MODEL = "@cf/mistral/mistral-small-3.1-24b-instruct"
+TZ_DEFAULT = "Europe/Moscow"
+REMINDER_HOUR_DEFAULT = 21
+
+# Create this namespace with:
+#   npx wrangler kv namespace create MOOD_KV
+# Then paste the returned id into the field below.
+[[kv_namespaces]]
+binding = "MOOD_KV"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+
+[ai]
+binding = "AI"
+
+# Hourly cron: checks local time for each user and sends daily/weekly/monthly/yearly digests.
+[triggers]
+crons = ["0 * * * *"]

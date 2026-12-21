@@ -1,0 +1,15 @@
+{
+  "name": "vibe-mood-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Private Telegram mood tracker with notes and AI digests, running on Cloudflare Workers",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
