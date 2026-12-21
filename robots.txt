@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /.git/
+
+Sitemap: https://indexcoder043.github.io/vibe-coding-course/sitemap.xml

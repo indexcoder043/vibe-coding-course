@@ -1,6 +1,8 @@
 /**
  * Vibe Coding Course - Interactivity
- * - Language switcher (EN/RU) with localStorage
+ * - Language switcher (EN/RU) with localStorage and ?lang= support
+ * - Dark/light purple theme switcher with localStorage
+ * - SEO metadata that follows the selected language
  * - Lesson progress tracker with localStorage
  * - Copy-to-clipboard for prompt templates
  * - Mobile nav toggle
@@ -13,6 +15,8 @@ const translations = {
     "nav.prompts": "Prompts",
     "nav.practice": "Practice",
     "nav.support": "Support",
+    "theme.toLight": "Switch to light theme",
+    "theme.toDark": "Switch to dark theme",
 
     "hero.eyebrow": "A friendly course for beginners",
     "hero.title1": "Learn to build with AI,",
@@ -157,6 +161,8 @@ const translations = {
     "nav.prompts": "Промпты",
     "nav.practice": "Практика",
     "nav.support": "Поддержать",
+    "theme.toLight": "Переключить на светлую тему",
+    "theme.toDark": "Переключить на тёмную тему",
 
     "hero.eyebrow": "Дружелюбный курс для новичков",
     "hero.title1": "Учись создавать с ИИ,",
@@ -295,7 +301,29 @@ const translations = {
     "footer.made": "Сделано с хорошим вайбом."
   }
 };
+const SITE_URL = 'https://indexcoder043.github.io/vibe-coding-course/';
+
+const SEO_META = {
+  en: {
+    title: 'Learn Vibe Coding Free — Build Your First AI Project in 30 Minutes | Vibe Coding Course',
+    description: 'A free beginner mini-course: learn to prompt AI, build your first website in 30 minutes, and ship it. 5 short lessons, prompt templates, RU/EN.',
+    ogTitle: 'Learn Vibe Coding Free — Build Your First AI Project in 30 Minutes',
+    ogDescription: '5 short lessons, prompt templates and a 30-minute practice. Free, open source, EN/RU.',
+    locale: 'en_US'
+  },
+  ru: {
+    title: 'Вайбкодинг для новичков — первый проект с ИИ за 30 минут | Бесплатный курс',
+    description: 'Бесплатный мини-курс для новичков: 5 коротких уроков, шаблоны промптов и практика — собери первый сайт с ИИ за 30 минут.',
+    ogTitle: 'Вайбкодинг для новичков — первый проект с ИИ за 30 минут',
+    ogDescription: '5 коротких уроков, шаблоны промптов и практика. Бесплатно, с открытым кодом, RU/EN.',
+    locale: 'ru_RU'
+  }
+};
+
 function getInitialLanguage() {
+  // ?lang= lets search engines index both language versions directly
+  const urlLang = new URLSearchParams(window.location.search).get('lang');
+  if (urlLang && translations[urlLang]) return urlLang;
   const saved = localStorage.getItem('vibe-lang');
   if (saved && translations[saved]) return saved;
   const browserLang = (navigator.language || '').toLowerCase();
@@ -305,8 +333,11 @@ function getInitialLanguage() {
 let currentLang = getInitialLanguage();
 
 function applyTranslations(lang) {
-  const dict = translations[lang] || translations.en;
-  document.documentElement.lang = lang;
+  const normalized = translations[lang] ? lang : 'en';
+  const dict = translations[normalized];
+  const seo = SEO_META[normalized];
+  const pageUrl = SITE_URL + '?lang=' + normalized;
+  document.documentElement.lang = normalized;
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
@@ -321,24 +352,44 @@ function applyTranslations(lang) {
     }
   });
 
+  // Translated ARIA labels (e.g. theme toggle)
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-aria');
+    const value = dict[key];
+    if (typeof value === 'string') el.setAttribute('aria-label', value);
+  });
+
   // Update toggle button states
   document.querySelectorAll('.lang-btn[data-lang]').forEach((btn) => {
-    const isActive = btn.getAttribute('data-lang') === lang;
+    const isActive = btn.getAttribute('data-lang') === normalized;
     btn.classList.toggle('active', isActive);
     btn.setAttribute('aria-pressed', String(isActive));
   });
 
-  // Update html title
-  document.title = lang === 'ru'
-    ? 'Vibe Coding Course — курс по вайбкодингу для новичков'
-    : 'Vibe Coding Course — Learn to build with AI';
+  // Language-aware title, description and social preview cards
+  document.title = seo.title;
+  const setMeta = (selector, attr, value) => {
+    const el = document.querySelector(selector);
+    if (el) el.setAttribute(attr, value);
+  };
+  setMeta('meta[name="description"]', 'content', seo.description);
+  setMeta('#ogTitle', 'content', seo.ogTitle);
+  setMeta('#ogDescription', 'content', seo.ogDescription);
+  setMeta('#ogUrl', 'content', pageUrl);
+  setMeta('#ogLocale', 'content', seo.locale);
+  setMeta('#twitterTitle', 'content', seo.ogTitle);
+  setMeta('#twitterDescription', 'content', seo.ogDescription);
+  setMeta('#canonicalLink', 'href', pageUrl);
 
-  // Update meta description
-  const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) {
-    metaDesc.setAttribute('content', lang === 'ru'
-      ? 'Vibe Coding Course — дружелюбный курс для новичков по созданию сайтов и приложений с помощью ИИ.'
-      : 'Vibe Coding Course — a friendly beginner guide to building apps and websites with AI.');
+  // Reflect the language in the address bar so both versions are crawlable
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('lang') !== normalized) {
+      url.searchParams.set('lang', normalized);
+      window.history.replaceState(null, '', url.toString());
+    }
+  } catch (e) {
+    // Ignore in restricted contexts (e.g. local file preview)
   }
 
   // Update copy button labels to match current language (respect "copied" state briefly)
@@ -352,8 +403,8 @@ function applyTranslations(lang) {
     copyPromptBtn.textContent = dict['practice.copyPrompt'] || 'Copy this prompt';
   }
 
-  localStorage.setItem('vibe-lang', lang);
-  currentLang = lang;
+  localStorage.setItem('vibe-lang', normalized);
+  currentLang = normalized;
 }
 
 function setupLanguageSwitcher() {
@@ -364,6 +415,36 @@ function setupLanguageSwitcher() {
         applyTranslations(lang);
       }
     });
+  });
+}
+
+/* ---------------------------
+   Dark / light theme switcher
+--------------------------- */
+function setupThemeToggle() {
+  const btn = document.getElementById('themeToggle');
+  if (!btn) return;
+
+  const syncButton = () => {
+    const isLight = document.documentElement.dataset.theme === 'light';
+    const key = isLight ? 'theme.toDark' : 'theme.toLight';
+    const label = (translations[currentLang] || translations.en)[key];
+    btn.setAttribute('data-i18n-aria', key);
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  };
+
+  syncButton();
+
+  btn.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('vibe-theme', next);
+    } catch (e) {
+      // Ignore storage errors (private mode / local file)
+    }
+    syncButton();
   });
 }
 
@@ -540,4 +621,5 @@ document.addEventListener('DOMContentLoaded', () => {
   setupCopyButtons();
   setupProgress();
   applyTranslations(currentLang);
+  setupThemeToggle();
 });

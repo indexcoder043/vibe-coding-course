@@ -3,8 +3,72 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Vibe Coding Course — a friendly beginner guide to building with AI. Learn how to prompt, iterate, and ship your first project." />
-  <title>Vibe Coding Course</title>
+
+  <!-- Primary metadata -->
+  <title>Learn Vibe Coding Free — Build Your First AI Project in 30 Minutes | Vibe Coding Course</title>
+  <meta name="description" content="A free beginner mini-course: learn to prompt AI, build your first website in 30 minutes, and ship it. 5 short lessons, prompt templates, RU/EN." />
+  <meta name="author" content="Vibe Coding Course" />
+  <link rel="canonical" id="canonicalLink" href="https://indexcoder043.github.io/vibe-coding-course/" />
+
+  <!-- Language versions for search engines -->
+  <link rel="alternate" hreflang="en" href="https://indexcoder043.github.io/vibe-coding-course/?lang=en" />
+  <link rel="alternate" hreflang="ru" href="https://indexcoder043.github.io/vibe-coding-course/?lang=ru" />
+  <link rel="alternate" hreflang="x-default" href="https://indexcoder043.github.io/vibe-coding-course/" />
+
+  <!-- Open Graph / social preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Vibe Coding Course" />
+  <meta property="og:title" id="ogTitle" content="Learn Vibe Coding Free — Build Your First AI Project in 30 Minutes" />
+  <meta property="og:description" id="ogDescription" content="5 short lessons, prompt templates and a 30-minute practice. Free, open source, EN/RU." />
+  <meta property="og:url" id="ogUrl" content="https://indexcoder043.github.io/vibe-coding-course/" />
+  <meta property="og:image" content="https://indexcoder043.github.io/vibe-coding-course/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:locale" id="ogLocale" content="en_US" />
+  <meta property="og:locale:alternate" content="ru_RU" />
+
+  <!-- Twitter / X card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" id="twitterTitle" content="Learn Vibe Coding Free — Build Your First AI Project in 30 Minutes" />
+  <meta name="twitter:description" id="twitterDescription" content="5 short lessons, prompt templates and a 30-minute practice. Free, open source, EN/RU." />
+  <meta name="twitter:image" content="https://indexcoder043.github.io/vibe-coding-course/assets/og-image.png" />
+
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+  <!-- Apply theme before first paint -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('vibe-theme');
+        document.documentElement.dataset.theme = savedTheme === 'light' ? 'light' : 'dark';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    })();
+  </script>
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Course",
+    "name": "Vibe Coding Course",
+    "description": "A free beginner mini-course in English and Russian: learn to prompt AI and build your first project in 30 minutes.",
+    "url": "https://indexcoder043.github.io/vibe-coding-course/",
+    "inLanguage": ["en", "ru"],
+    "isAccessibleForFree": true,
+    "provider": {
+      "@type": "Organization",
+      "name": "Vibe Coding Course",
+      "url": "https://indexcoder043.github.io/vibe-coding-course/"
+    },
+    "hasCourseInstance": {
+      "@type": "CourseInstance",
+      "courseMode": "online",
+      "courseWorkload": "PT30M"
+    }
+  }
+  </script>
+
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -46,6 +110,10 @@
           <button class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
           <button class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
         </div>
+        <button class="theme-toggle" id="themeToggle" type="button" data-i18n-aria="theme.toLight" aria-label="Switch to light theme" title="Switch theme">
+          <span class="theme-moon" aria-hidden="true">☾</span>
+          <span class="theme-sun" aria-hidden="true">☀</span>
+        </button>
         <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
           <span></span><span></span><span></span>
         </button>

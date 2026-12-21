@@ -17,7 +17,8 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 - Ready-to-copy prompt templates
 - Mini practice challenge ("build your first project in 30 minutes")
 - Progress tracker for lessons (saved in `localStorage`)
-- Responsive purple-themed design
+- Responsive design with a **dark purple theme by default** and a light theme toggle (saved in `localStorage`)
+- SEO-ready: bilingual titles/descriptions, Open Graph and Twitter cards, favicon, JSON-LD `Course`, `robots.txt` and `sitemap.xml`
 - Pure static site: no build tools, no dependencies
 
 ## 📚 What's inside / Что внутри
@@ -38,9 +39,14 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 
 ```text
 .
-├── index.html    # Page markup and content
-├── styles.css    # Styles (purple theme, responsive layout)
-├── script.js     # Language switch, progress, copy buttons
+├── index.html    # Page markup, SEO metadata, theme bootstrap
+├── styles.css    # Styles (light + dark purple theme, responsive layout)
+├── script.js     # Language switch, theme switch, progress, copy buttons
+├── assets/
+│   ├── favicon.svg
+│   └── og-image.png   # 1200x630 social preview
+├── robots.txt
+├── sitemap.xml
 ├── README.md     # Project info
 └── LICENSE       # MIT license
 ```
@@ -70,7 +76,7 @@ This project is open source under the [MIT License](./LICENSE).
 
 ## 💜 Donations / Донаты
 
-A **Support** section (`#support`) was added to the site. The donate button currently points to the general Boosty homepage. To make donations work for you:
+A **Support** section (`#support`) is on the site, and the donate button already points to your live Boosty page: `https://boosty.to/indexcoder793`. To change it later:
 
 1. Sign up at https://boosty.to/ (email/phone; a passport is not needed to register a creator page)
 2. Set up your donation page and payout method (bank card, including Russian cards; payouts in RUB)
@@ -79,7 +85,7 @@ A **Support** section (`#support`) was added to the site. The donate button curr
 
 Boosty allows supporters to pay in RUB, including from Russia, and withdraw earnings to a Russian bank card/account. For USD/international payouts Ko-fi (PayPal/Stripe) may be better, but availability and verification requirements depend on the country.
 
-В разделе **Поддержать / Support** (`#support`) уже есть блок доната. Сейчас кнопка ведёт на главную страницу Boosty. Чтобы донаты приходили вам:
+На сайте уже есть раздел **Поддержать / Support** (`#support`), а кнопка ведёт на вашу страницу: `https://boosty.to/indexcoder793`. Чтобы изменить ссылку позже:
 
 1. Зарегистрируйтесь на https://boosty.to/ (почта/телефон; паспорт для регистрации страницы не требуется)
 2. Настройте приём донатов и вывод денег на российскую карту/счёт (выплаты в рублях)
@@ -87,3 +93,28 @@ Boosty allows supporters to pay in RUB, including from Russia, and withdraw earn
 4. Закоммитьте и запушьте — GitHub Pages опубликует обновление автоматически
 
 Boosty подходит для приёма оплат в рублях, в том числе из России, и вывода на карту/счёт. Для международных выплат в долларах можно рассмотреть Ko-fi (PayPal/Stripe), но доступность и требования верификации зависят от страны.
+
+## 🔍 Search visibility / Находимость в поиске
+
+Technical SEO is already in place: language-aware `<title>` and description, `canonical`, `hreflang` for `?lang=en` / `?lang=ru`, Open Graph/Twitter cards, favicon, JSON-LD Course markup, `robots.txt`, and `sitemap.xml`.
+
+Site: https://indexcoder043.github.io/vibe-coding-course/
+Sitemap: https://indexcoder043.github.io/vibe-coding-course/sitemap.xml
+
+To get indexed (one-time, needs your Google/Microsoft accounts):
+
+1. Open https://search.google.com/search-console and add the site as a **URL-prefix property**.
+2. Verify ownership with the **HTML file** method: download the suggested `googleXXXX.html` file from Search Console, commit it to the repo root, push, then click *Verify*. (An HTML-tag or DNS method also works if you prefer.)
+3. Open https://www.bing.com/webmasters and add the same site. Verify via **import from Google Search Console**, HTML file, or meta tag.
+4. Submit `https://indexcoder043.github.io/vibe-coding-course/sitemap.xml` in both tools.
+5. Wait a few days to two weeks — Google/Bing decide when to index. You can then request indexing for the main URL manually in Search Console.
+
+Техническая SEO-база уже готова: заголовки и описания для RU/EN, `canonical`, `hreflang` для `?lang=en` / `?lang=ru`, карточки для соцсетей, favicon, разметка Course, `robots.txt` и `sitemap.xml`.
+
+Чтобы сайт начали находить в поиске (делается один раз, нужны ваши аккаунты):
+
+1. Зайдите в https://search.google.com/search-console и добавьте сайт как **свойство с префиксом URL**.
+2. Подтвердите права через **HTML-файл**: скачайте предложенный `googleXXXX.html`, положите в корень репозитория, запушьте и нажмите *Проверить*. Можно также подтвердить мета-тегом или DNS.
+3. Добавьте сайт в https://www.bing.com/webmasters и подтвердите права (импортом из Google, HTML-файлом или мета-тегом).
+4. В обоих сервисах отправьте ссылку на `sitemap.xml`: https://indexcoder043.github.io/vibe-coding-course/sitemap.xml
+5. Обычно индексация занимает несколько дней — иногда до двух недель. В Search Console можно вручную запросить индексацию главной страницы.
