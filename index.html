@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Vibe Coding Course — a friendly beginner guide to building with AI. Learn how to prompt, iterate, and ship your first project." />
+  <title>Vibe Coding Course</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative background -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Vibe Coding Course home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L14.2 8.2L20.5 9.3L15.8 13.7L17.1 20L12 16.6L6.9 20L8.2 13.7L3.5 9.3L9.8 8.2L12 2Z" fill="url(#g1)"/>
+            <defs>
+              <linearGradient id="g1" x1="3" y1="2" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#C4B5FD"/>
+                <stop offset="1" stop-color="#7C3AED"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+        <span class="brand-name">vibe coding</span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary">
+        <a href="#about" data-i18n="nav.about">About</a>
+        <a href="#lessons" data-i18n="nav.lessons">Lessons</a>
+        <a href="#prompts" data-i18n="nav.prompts">Prompts</a>
+        <a href="#practice" data-i18n="nav.practice">Practice</a>
+      </nav>
+
+      <div class="header-actions">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button class="lang-btn" data-lang="ru" aria-pressed="false">RU</button>
+        </div>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+    <div class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+      <a href="#about" data-i18n="nav.about">About</a>
+      <a href="#lessons" data-i18n="nav.lessons">Lessons</a>
+      <a href="#prompts" data-i18n="nav.prompts">Prompts</a>
+      <a href="#practice" data-i18n="nav.practice">Practice</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="hero.eyebrow">A friendly course for beginners</p>
+          <h1>
+            <span class="hero-title-line" data-i18n="hero.title1">Learn to build with AI,</span>
+            <span class="hero-title-line gradient-text" data-i18n="hero.title2">one vibe at a time.</span>
+          </h1>
+          <p class="hero-lead" data-i18n="hero.lead">
+            Vibe coding is a simple way to create apps and websites by describing what you want in plain language.
+            This mini-course shows you how to start, write good prompts, and ship your first project with confidence.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary" href="#lessons" data-i18n="hero.ctaPrimary">Start learning</a>
+            <a class="btn btn-secondary" href="#prompts" data-i18n="hero.ctaSecondary">See prompt templates</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat">
+              <span class="stat-num">5</span>
+              <span class="stat-label" data-i18n="hero.stat1">short lessons</span>
+            </div>
+            <div class="stat">
+              <span class="stat-num">30</span>
+              <span class="stat-label" data-i18n="hero.stat2">min first project</span>
+            </div>
+            <div class="stat">
+              <span class="stat-num">∞</span>
+              <span class="stat-label" data-i18n="hero.stat3">things to build</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-card" aria-label="Example prompt card">
+          <div class="mock-window">
+            <div class="mock-titlebar">
+              <div class="mock-dots">
+                <span></span><span></span><span></span>
+              </div>
+              <span class="mock-title" data-i18n="hero.mockTitle">your AI helper</span>
+            </div>
+            <div class="mock-body">
+              <div class="chat-msg user">
+                <p data-i18n="hero.mockUser">Make a simple personal website with a purple theme, an "About me" section, and a contact button.</p>
+              </div>
+              <div class="chat-msg ai">
+                <div class="ai-badge">
+                  <span class="spark" aria-hidden="true">✦</span>
+                  <span data-i18n="hero.mockAiLabel">AI</span>
+                </div>
+                <p data-i18n="hero.mockAi">Sure! I'll create a clean, responsive page with a soft purple palette. Here's the plan: structure the layout, add the sections, then style it...</p>
+                <div class="mock-code">
+                  <code>&lt;section class="hero"&gt; ...</code>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="hero-card-caption" data-i18n="hero.mockCaption">You describe the vibe. AI helps you build it.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- What is vibe coding -->
+    <section class="section" id="about">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow" data-i18n="about.eyebrow">The basics</p>
+          <h2 data-i18n="about.title">What is vibe coding?</h2>
+          <p class="section-lead" data-i18n="about.lead">
+            It's a new, beginner-friendly way to build software. Instead of writing every line yourself, you guide an AI assistant with clear instructions and review the result together.
+          </p>
+        </div>
+        <div class="cards-grid">
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M8 9h8M8 13h5M7 3h10a2 2 0 012 2v14l-4-3H7a2 2 0 01-2-2V5a2 2 0 012-2z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3 data-i18n="about.card1Title">You describe the goal</h3>
+            <p data-i18n="about.card1Text">Explain what you want in plain language. No need to know the "right" technical words to begin.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M13 3L4 14h7l-1 7 9-11h-7l1-7z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3 data-i18n="about.card2Title">AI helps you build</h3>
+            <p data-i18n="about.card2Text">The assistant writes code, suggests fixes, and explains things. You stay in control of the direction.</p>
+          </article>
+          <article class="card">
+            <div class="card-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 7h10M4 12h6M4 17h8M16 9l2 2 4-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <h3 data-i18n="about.card3Title">You learn by doing</h3>
+            <p data-i18n="about.card3Text">Every small project teaches you something new. You grow your skills naturally, step by step.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to start -->
+    <section class="section section-alt" id="start">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow" data-i18n="start.eyebrow">Getting ready</p>
+          <h2 data-i18n="start.title">How to start</h2>
+          <p class="section-lead" data-i18n="start.lead">You don't need much. A curious mind and a few free tools are enough to build your first thing.</p>
+        </div>
+        <div class="start-grid">
+          <div class="start-steps">
+            <div class="step">
+              <div class="step-num">1</div>
+              <div>
+                <h3 data-i18n="start.step1Title">Pick a small idea</h3>
+                <p data-i18n="start.step1Text">A personal page, a to-do list, a quiz, a landing page for a hobby. Small is perfect.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">2</div>
+              <div>
+                <h3 data-i18n="start.step2Title">Choose your tools</h3>
+                <p data-i18n="start.step2Text">A code editor (like VS Code), an AI assistant, and a browser to preview your result.</p>
+              </div>
+            </div>
+            <div class="step">
+              <div class="step-num">3</div>
+              <div>
+                <h3 data-i18n="start.step3Title">Describe, then refine</h3>
+                <p data-i18n="start.step3Text">Start with a simple prompt, see what you get, then ask for changes. That's the vibe coding loop.</p>
+              </div>
+            </div>
+          </div>
+          <div class="mindset-card">
+            <h3 data-i18n="start.mindsetTitle">The right mindset</h3>
+            <ul class="checklist">
+              <li>
+                <span class="check-icon" aria-hidden="true">✦</span>
+                <span data-i18n="start.mind1"><strong>Be specific.</strong> The more details you give, the better the result.</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✦</span>
+                <span data-i18n="start.mind2"><strong>Iterate.</strong> The first version is just a starting point — keep tweaking.</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✦</span>
+                <span data-i18n="start.mind3"><strong>Ask questions.</strong> If you don't understand something, ask the AI to explain.</span>
+              </li>
+              <li>
+                <span class="check-icon" aria-hidden="true">✦</span>
+                <span data-i18n="start.mind4"><strong>Have fun.</strong> Experimenting is how you learn the fastest.</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Lessons -->
+    <section class="section" id="lessons">
+      <div class="container">
+        <div class="section-heading section-heading-row">
+          <div>
+            <p class="eyebrow" data-i18n="lessons.eyebrow">The mini-course</p>
+            <h2 data-i18n="lessons.title">5 lessons to get you going</h2>
+            <p class="section-lead" data-i18n="lessons.lead">Read them in order, or jump to what you need. Each lesson is short and practical.</p>
+          </div>
+          <div class="progress-pill" aria-live="polite">
+            <span class="progress-pill-label" data-i18n="lessons.progressLabel">Your progress</span>
+            <span class="progress-pill-value"><span id="progressCount">0</span>/5</span>
+          </div>
+        </div>
+
+        <div class="lessons-list">
+          <article class="lesson-card" data-lesson="1">
+            <div class="lesson-top">
+              <div class="lesson-meta">
+                <span class="lesson-num" data-i18n="lessons.l1num">Lesson 1</span>
+                <span class="lesson-tag" data-i18n="lessons.l1tag">Foundation</span>
+              </div>
+              <label class="lesson-check">
+                <input type="checkbox" class="lesson-checkbox" data-lesson-id="1" />
+                <span class="lesson-check-ui" aria-hidden="true"></span>
+                <span class="lesson-check-text" data-i18n="lessons.markDone">Mark as done</span>
+              </label>
+            </div>
+            <h3 data-i18n="lessons.l1title">Define the goal and the context</h3>
+            <p data-i18n="lessons.l1text">A good result starts with a clear request. Say what you want to build, who it's for, and what "done" looks like. Mention the tools or tech you want to use if you have a preference.</p>
+            <div class="lesson-tip">
+              <span class="tip-label" data-i18n="lessons.tipLabel">Tip</span>
+              <p data-i18n="lessons.l1tip">Think: "What am I building? For whom? What should it include?" Answer these three and your prompt is already strong.</p>
+            </div>
+          </article>
+
+          <article class="lesson-card" data-lesson="2">
+            <div class="lesson-top">
+              <div class="lesson-meta">
+                <span class="lesson-num" data-i18n="lessons.l2num">Lesson 2</span>
+                <span class="lesson-tag" data-i18n="lessons.l2tag">Core skill</span>
+              </div>
+              <label class="lesson-check">
+                <input type="checkbox" class="lesson-checkbox" data-lesson-id="2" />
+                <span class="lesson-check-ui" aria-hidden="true"></span>
+                <span class="lesson-check-text" data-i18n="lessons.markDone">Mark as done</span>
+              </label>
+            </div>
+            <h3 data-i18n="lessons.l2title">Write prompts that get good code</h3>
+            <p data-i18n="lessons.l2text">Be specific about the outcome, style, and constraints. Break big requests into smaller steps. Ask for one thing at a time when you're starting out.</p>
+            <div class="lesson-tip">
+              <span class="tip-label" data-i18n="lessons.tipLabel">Tip</span>
+              <p data-i18n="lessons.l2tip">Instead of "make a website," try "make a one-page portfolio with a hero section, 3 project cards, and a contact form in a purple theme."</p>
+            </div>
+          </article>
+
+          <article class="lesson-card" data-lesson="3">
+            <div class="lesson-top">
+              <div class="lesson-meta">
+                <span class="lesson-num" data-i18n="lessons.l3num">Lesson 3</span>
+                <span class="lesson-tag" data-i18n="lessons.l3tag">Workflow</span>
+              </div>
+              <label class="lesson-check">
+                <input type="checkbox" class="lesson-checkbox" data-lesson-id="3" />
+                <span class="lesson-check-ui" aria-hidden="true"></span>
+                <span class="lesson-check-text" data-i18n="lessons.markDone">Mark as done</span>
+              </label>
+            </div>
+            <h3 data-i18n="lessons.l3title">Iterate: refine, debug, improve</h3>
+            <p data-i18n="lessons.l3text">The first result is rarely perfect — and that's normal. Tell the AI what to change, paste error messages, and describe what's wrong. Small iterations lead to great results.</p>
+            <div class="lesson-tip">
+              <span class="tip-label" data-i18n="lessons.tipLabel">Tip</span>
+              <p data-i18n="lessons.l3tip">Useful follow-ups: "Make the spacing bigger," "This button doesn't work — here's the error," "Keep the layout but change the colors."</p>
+            </div>
+          </article>
+
+          <article class="lesson-card" data-lesson="4">
+            <div class="lesson-top">
+              <div class="lesson-meta">
+                <span class="lesson-num" data-i18n="lessons.l4num">Lesson 4</span>
+                <span class="lesson-tag" data-i18n="lessons.l4tag">Real world</span>
+              </div>
+              <label class="lesson-check">
+                <input type="checkbox" class="lesson-checkbox" data-lesson-id="4" />
+                <span class="lesson-check-ui" aria-hidden="true"></span>
+                <span class="lesson-check-text" data-i18n="lessons.markDone">Mark as done</span>
+              </label>
+            </div>
+            <h3 data-i18n="lessons.l4title">Work with existing code</h3>
+            <p data-i18n="lessons.l4text">Real projects grow over time. Share the relevant file or snippet, explain how it behaves now, and say exactly what you want to change. Ask the AI to keep the rest untouched.</p>
+            <div class="lesson-tip">
+              <span class="tip-label" data-i18n="lessons.tipLabel">Tip</span>
+              <p data-i18n="lessons.l4tip">"In this file, change only the header so it has a language switcher. Don't rewrite the other sections."</p>
+            </div>
+          </article>
+
+          <article class="lesson-card" data-lesson="5">
+            <div class="lesson-top">
+              <div class="lesson-meta">
+                <span class="lesson-num" data-i18n="lessons.l5num">Lesson 5</span>
+                <span class="lesson-tag" data-i18n="lessons.l5tag">Ship it</span>
+              </div>
+              <label class="lesson-check">
+                <input type="checkbox" class="lesson-checkbox" data-lesson-id="5" />
+                <span class="lesson-check-ui" aria-hidden="true"></span>
+                <span class="lesson-check-text" data-i18n="lessons.markDone">Mark as done</span>
+              </label>
+            </div>
+            <h3 data-i18n="lessons.l5title">Check, polish, and publish</h3>
+            <p data-i18n="lessons.l5text">Before you share your project, test it on desktop and mobile, check the text, and make sure buttons and links work. Then publish it (for example, with GitHub Pages) and celebrate.</p>
+            <div class="lesson-tip">
+              <span class="tip-label" data-i18n="lessons.tipLabel">Tip</span>
+              <p data-i18n="lessons.l5tip">Do a quick "friend test": can someone understand what your page is about in 5 seconds?</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Prompt templates -->
+    <section class="section section-alt" id="prompts">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow" data-i18n="prompts.eyebrow">Copy & use</p>
+          <h2 data-i18n="prompts.title">Prompt templates</h2>
+          <p class="section-lead" data-i18n="prompts.lead">Steal these starters and fill in the blanks. They work great for beginners.</p>
+        </div>
+
+        <div class="prompt-grid">
+          <article class="prompt-card">
+            <div class="prompt-card-top">
+              <h3 data-i18n="prompts.p1title">Build from scratch</h3>
+              <button class="copy-btn" data-copy-target="prompt1">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 15H6a2 2 0 01-2-2V6a2 2 0 012-2h7a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="prompts.copy">Copy</span>
+              </button>
+            </div>
+            <pre class="prompt-text" id="prompt1" data-i18n="prompts.p1text">Create a simple [type of project] for [who it's for].
+It should include: [list 3-5 features].
+Style: [colors/mood]. 
+Keep the code beginner-friendly and explain the main parts.</pre>
+          </article>
+
+          <article class="prompt-card">
+            <div class="prompt-card-top">
+              <h3 data-i18n="prompts.p2title">Fix a problem</h3>
+              <button class="copy-btn" data-copy-target="prompt2">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 15H6a2 2 0 01-2-2V6a2 2 0 012-2h7a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="prompts.copy">Copy</span>
+              </button>
+            </div>
+            <pre class="prompt-text" id="prompt2" data-i18n="prompts.p2text">Something is not working in my project.
+What I expected: [what should happen].
+What actually happens: [what happens instead].
+Here's the error/message: [paste it].
+Please explain the cause and fix it.</pre>
+          </article>
+
+          <article class="prompt-card">
+            <div class="prompt-card-top">
+              <h3 data-i18n="prompts.p3title">Improve a design</h3>
+              <button class="copy-btn" data-copy-target="prompt3">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 15H6a2 2 0 01-2-2V6a2 2 0 012-2h7a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="prompts.copy">Copy</span>
+              </button>
+            </div>
+            <pre class="prompt-text" id="prompt3" data-i18n="prompts.p3text">Make this page look more [modern/friendly/minimal].
+Keep the content the same, but improve the layout, spacing, and colors.
+Use a [color] accent. Make it responsive for mobile.</pre>
+          </article>
+
+          <article class="prompt-card">
+            <div class="prompt-card-top">
+              <h3 data-i18n="prompts.p4title">Explain the code</h3>
+              <button class="copy-btn" data-copy-target="prompt4">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 15H6a2 2 0 01-2-2V6a2 2 0 012-2h7a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                <span data-i18n="prompts.copy">Copy</span>
+              </button>
+            </div>
+            <pre class="prompt-text" id="prompt4" data-i18n="prompts.p4text">Explain this code to me like I'm a beginner.
+What does each part do?
+What should I be careful about if I want to change it?</pre>
+          </article>
+        </div>
+      </div>
+    </section>    <!-- Common mistakes -->
+    <section class="section" id="mistakes">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow" data-i18n="mistakes.eyebrow">Watch out for these</p>
+          <h2 data-i18n="mistakes.title">Common beginner mistakes</h2>
+          <p class="section-lead" data-i18n="mistakes.lead">Everyone makes them. Knowing them early saves you time and frustration.</p>
+        </div>
+        <div class="mistakes-grid">
+          <article class="mistake-card">
+            <div class="mistake-icon">!</div>
+            <h3 data-i18n="mistakes.m1title">Being too vague</h3>
+            <p data-i18n="mistakes.m1text">"Make me an app" gives the AI little to work with. Add details about features, audience, and style.</p>
+          </article>
+          <article class="mistake-card">
+            <div class="mistake-icon">!</div>
+            <h3 data-i18n="mistakes.m2title">Asking for everything at once</h3>
+            <p data-i18n="mistakes.m2text">Big requests are harder to get right. Build in small steps and check each result.</p>
+          </article>
+          <article class="mistake-card">
+            <div class="mistake-icon">!</div>
+            <h3 data-i18n="mistakes.m3title">Not reading the result</h3>
+            <p data-i18n="mistakes.m3text">Always look at what the AI produced. Run it, click around, and ask for fixes when something feels off.</p>
+          </article>
+          <article class="mistake-card">
+            <div class="mistake-icon">!</div>
+            <h3 data-i18n="mistakes.m4title">Giving up after the first try</h3>
+            <p data-i18n="mistakes.m4text">Iteration is the secret. The magic usually happens in follow-up messages, not the first one.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Practice -->
+    <section class="section section-alt" id="practice">
+      <div class="container practice-inner">
+        <div class="practice-copy">
+          <p class="eyebrow" data-i18n="practice.eyebrow">Mini practice</p>
+          <h2 data-i18n="practice.title">Build your first project in 30 minutes</h2>
+          <p class="section-lead" data-i18n="practice.lead">Try this simple challenge. You'll learn more by doing it than by reading ten more articles.</p>
+          <ol class="practice-steps">
+            <li data-i18n="practice.s1"><span class="p-num">1</span><span>Pick an idea: a "About me" page, a recipe card, or a mini landing page.</span></li>
+            <li data-i18n="practice.s2"><span class="p-num">2</span><span>Write one clear prompt using the template above.</span></li>
+            <li data-i18n="practice.s3"><span class="p-num">3</span><span>Ask the AI to build the first version.</span></li>
+            <li data-i18n="practice.s4"><span class="p-num">4</span><span>Make 3 small improvements (text, color, layout).</span></li>
+            <li data-i18n="practice.s5"><span class="p-num">5</span><span>Publish it and share the link with a friend.</span></li>
+          </ol>
+        </div>
+        <div class="practice-card">
+          <h3 data-i18n="practice.cardTitle">Your starter prompt</h3>
+          <p class="practice-card-desc" data-i18n="practice.cardDesc">Copy this, fill in the brackets, and paste it to your AI assistant:</p>
+          <pre class="prompt-text prompt-text-compact" id="practicePrompt" data-i18n="practice.promptText">Create a one-page website about [your topic].
+Audience: [who will visit it].
+Sections: hero with a title, 3 cards with key points, and a footer.
+Style: friendly, modern, purple accent.
+Make it responsive and easy to read.</pre>
+          <button class="btn btn-primary copy-btn-large" data-copy-target="practicePrompt">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 15H6a2 2 0 01-2-2V6a2 2 0 012-2h7a2 2 0 012 2v1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <span data-i18n="practice.copyPrompt">Copy this prompt</span>
+          </button>
+          <p class="copy-feedback" id="globalCopyFeedback" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 2L14.2 8.2L20.5 9.3L15.8 13.7L17.1 20L12 16.6L6.9 20L8.2 13.7L3.5 9.3L9.8 8.2L12 2Z" fill="url(#g2)"/>
+              <defs>
+                <linearGradient id="g2" x1="3" y1="2" x2="21" y2="20" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#C4B5FD"/>
+                  <stop offset="1" stop-color="#7C3AED"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </span>
+          <span class="brand-name">vibe coding</span>
+        </div>
+        <p class="footer-tagline" data-i18n="footer.tagline">A friendly guide to building with AI. Made for beginners.</p>
+      </div>
+      <div class="footer-links">
+        <p class="footer-label" data-i18n="footer.linksLabel">On this page</p>
+        <a href="#about" data-i18n="nav.about">About</a>
+        <a href="#lessons" data-i18n="nav.lessons">Lessons</a>
+        <a href="#prompts" data-i18n="nav.prompts">Prompts</a>
+        <a href="#practice" data-i18n="nav.practice">Practice</a>
+      </div>
+      <div class="footer-links">
+        <p class="footer-label" data-i18n="footer.projectLabel">Project</p>
+        <a href="https://github.com/" id="repoLink" target="_blank" rel="noopener noreferrer" data-i18n="footer.github">GitHub repository</a>
+        <p class="footer-note" data-i18n="footer.license">Open source (MIT License)</p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year"></span> Vibe Coding Course. <span data-i18n="footer.made">Built with good vibes.</span></p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
