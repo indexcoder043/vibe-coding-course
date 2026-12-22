@@ -10,6 +10,8 @@
  * No secrets in source. BOT_TOKEN and BOT_SECRET_TOKEN come from Wrangler secrets.
  */
 
+import miniappHtml from './miniapp.html';
+
 const TG_API = 'https://api.telegram.org/bot';
 const MOOD_EMOJI = ['😞', '🙁', '😐', '🙂', '😄'];
 const TAGS = ['сон', 'работа', 'спорт', 'общение', 'деньги', 'здоровье'];
@@ -78,8 +80,50 @@ async function setupWebhook(env, overrideUrl) {
     secret_token: env.BOT_SECRET_TOKEN,
     allowed_updates: ['message', 'callback_query']
   });
-  if (result?.ok) await tg(env, 'setMyCommands', { commands: BOT_COMMANDS });
+  if (result?.ok) {
+    await tg(env, 'setMyCommands', { commands: BOT_COMMANDS });
+    if (env.MINI_APP_URL) {
+      await tg(env, 'setChatMenuButton', {
+        menu_button: {
+          type: 'web_app',
+          text: '📊 Итоги',
+          web_app: { url: env.MINI_APP_URL }
+        }
+      });
+    }
+  }
   return Boolean(result?.ok);
+}
+
+/** Verify Telegram WebApp initData with HMAC-SHA256. Returns the user id or null. */
+async function validateInitData(initData, token) {
+  if (!initData || !token) return null;
+  try {
+    const params = new URLSearchParams(initData);
+    const hash = params.get('hash');
+    if (!hash) return null;
+    params.delete('hash');
+    const checkString = [...params.entries()]
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([key, value]) => `${key}=${value}`)
+      .join('\n');
+    const encoder = new TextEncoder();
+    const outerKey = await crypto.subtle.importKey(
+      'raw', encoder.encode('WebAppData'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const signingKeyBytes = await crypto.subtle.sign('HMAC', outerKey, encoder.encode(token));
+    const signingKey = await crypto.subtle.importKey(
+      'raw', signingKeyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+    );
+    const signature = await crypto.subtle.sign('HMAC', signingKey, encoder.encode(checkString));
+    const expected = [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (expected !== hash.toLowerCase()) return null;
+    const user = JSON.parse(params.get('user') || 'null');
+    return user?.id ? String(user.id) : null;
+  } catch (error) {
+    console.error('initData validation failed:', error);
+    return null;
+  }
 }
 
 function moodKeyboard(pending = {}) {
@@ -432,18 +476,30 @@ function formatReport(label, stats, advice, usedAi) {
   return lines.join('\n').slice(0, 3800);
 }
 
-async function sendReport(env, chatId, period, profile) {
+async function buildReportData(env, chatId, period, profile) {
   const defined = PERIODS[period];
-  if (!defined) return;
+  if (!defined) return null;
   const entries = await listEntries(env, chatId);
   const stats = buildStats(entries, defined.days, profile.tz);
-  if (!stats) {
-    await sendMessage(env, chatId, `За ${defined.label} пока нет отметок. Напиши /mood, когда будешь готов.`);
+  if (!stats) return null;
+  const usedAi = Boolean(profile.consentAi);
+  const advice = usedAi ? await aiAdvice(env, stats, defined.label) : ruleAdvice(stats).join('\n');
+  return {
+    label: defined.label,
+    stats,
+    usedAi,
+    advice,
+    report: formatReport(defined.label, stats, advice, usedAi)
+  };
+}
+
+async function sendReport(env, chatId, period, profile) {
+  const data = await buildReportData(env, chatId, period, profile);
+  if (!data) {
+    await sendMessage(env, chatId, `За ${PERIODS[period]?.label || 'период'} пока нет отметок. Напиши /mood, когда будешь готов.`);
     return;
   }
-  const useAi = Boolean(profile.consentAi);
-  const advice = useAi ? await aiAdvice(env, stats, defined.label) : ruleAdvice(stats).join('\n');
-  await sendMessage(env, chatId, formatReport(defined.label, stats, advice, useAi));
+  await sendMessage(env, chatId, data.report);
 }
 
 /* -------------------------------------------------------------------------- */
@@ -655,6 +711,39 @@ export default {
     if (url.pathname === '/') {
       return new Response('Vibe Mood Bot is alive.', { status: 200 });
     }
+    if (url.pathname === '/app') {
+      return new Response(miniappHtml, {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }
+      });
+    }
+    if (url.pathname === '/api/report') {
+      if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return new Response('Bad JSON', { status: 400 });
+      }
+      const userId = await validateInitData(body.initData, env.BOT_TOKEN);
+      if (!userId) return new Response('Invalid Telegram data', { status: 401 });
+      const owner = await getOwner(env);
+      if (!owner || String(owner) !== userId) return new Response('Forbidden', { status: 403 });
+
+      const period = ['week', 'month', 'year'].includes(body.period) ? body.period : 'week';
+      const data = await buildReportData(env, userId, period, await getProfile(env, userId));
+      if (!data) return new Response(JSON.stringify({ stats: null }), { headers: { 'content-type': 'application/json' } });
+
+      return new Response(JSON.stringify({
+        stats: {
+          count: data.stats.count,
+          avgMood: data.stats.avgMood,
+          avgEnergy: data.stats.avgEnergy,
+          lowDays: data.stats.lowDays
+        },
+        usedAi: data.usedAi,
+        report: data.report
+      }), { headers: { 'content-type': 'application/json' } });
+    }
     if (url.pathname === '/setup') {
       if (!env.BOT_SECRET_TOKEN || request.headers.get('x-setup-token') !== env.BOT_SECRET_TOKEN) {
         return new Response('Unauthorized', { status: 401 });
@@ -662,12 +751,15 @@ export default {
       const ok = await setupWebhook(env, url.searchParams.get('url'));
       const info = await tg(env, 'getWebhookInfo', {});
       const me = await tg(env, 'getMe', {});
+      const menu = await tg(env, 'getChatMenuButton', {});
       return new Response(JSON.stringify({
         ok,
         url: env.WEBHOOK_URL,
         pending: info?.result?.pending_update_count,
         lastError: info?.result?.last_error_message || null,
         bot: me?.result?.username || null,
+        menuButton: menu?.result?.type || null,
+        appUrl: env.MINI_APP_URL,
         hasCustomServer: info?.result?.has_custom_certificate
       }), {
         status: ok ? 200 : 502,

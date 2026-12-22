@@ -19,7 +19,7 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 - Progress tracker for lessons (saved in `localStorage`)
 - Responsive design with a **dark purple theme by default** and a light theme toggle (saved in `localStorage`)
 - SEO-ready: bilingual titles/descriptions, Open Graph and Twitter cards, favicon, JSON-LD `Course`, `robots.txt` and `sitemap.xml`
-- Companion private Telegram mood bot with notes and AI digests (`telegram-mood-bot/`, free Cloudflare Workers)
+- Companion private Telegram mood bot with notes, AI digests and a Mini App for AI reports (`telegram-mood-bot/`, free Cloudflare Workers)
 - Pure static site: no build tools, no dependencies
 
 ## 📚 What's inside / Что внутри

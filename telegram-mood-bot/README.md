@@ -6,8 +6,18 @@
 
 - Бот: [@forketreaper_bot](https://t.me/forketreaper_bot)
 - Worker: `https://vibe-mood-bot.vibe-mood-bot.workers.dev`
+- Mini App с AI-отчётами: `https://vibe-mood-bot.vibe-mood-bot.workers.dev/app` — открывается кнопкой **«📊 Итоги»** в меню бота.
 - Вебхук зарегистрирован, `pending_update_count = 0`, ошибок нет.
 - Первым, кто напишет боту `/start`, становится единственным владельцем.
+
+## Mini App (AI-отчёты)
+
+- Открывается в Telegram по кнопке меню **📊 Итоги** (`setChatMenuButton` типа `web_app`).
+- Внутри: выбор периода «Неделя / Месяц / Год», краткая статистика и кнопка **«✨ Сделать AI-разбор»**.
+- Авторизация: Telegram передаёт `initData`, Worker проверяет HMAC-SHA256 с `BOT_TOKEN` и сверяет `user.id` с владельцем из KV. Чужие и невалидные запросы получают `401/403`.
+- Отчёт считает тот же код, что и команды `/week`, `/month`, `/year`; при выключенном согласии на ИИ работает разбор по правилам.
+- Файл интерфейса: `src/miniapp.html` (инлайновые CSS/JS, без сборки). Endpoint отчёта: `POST /api/report` с телом `{ initData, period }`.
+- Чтобы переустановить кнопку меню после смены URL: вызовите `/setup` с заголовком `x-setup-token`.
 
 ## Что умеет
 
