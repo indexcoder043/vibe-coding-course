@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>Mood bot screenshot</title>
+  <style>
+    :root {
+      --bg: #120b1f;
+      --card: #241638;
+      --card2: #2e1c47;
+      --text: #f4efff;
+      --muted: #b9a9d4;
+      --accent: #a78bfa;
+      --deep: #7c3aed;
+      --border: rgba(167, 139, 250, .26);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1350px; overflow: hidden; }
+    body {
+      font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(760px 620px at 80% 6%, rgba(167, 139, 250, .36), transparent 64%),
+        radial-gradient(680px 560px at 8% 88%, rgba(192, 132, 252, .26), transparent 62%),
+        linear-gradient(160deg, #1a1030 0%, #120b1f 50%, #21123a 100%);
+      position: relative;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .top { margin-top: 46px; text-align: center; z-index: 2; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px; padding: 12px 24px; border-radius: 999px;
+      background: rgba(167, 139, 250, .16); border: 1px solid var(--border); color: #e2d9f8;
+      font-size: 26px; font-weight: 600;
+    }
+    .pill i { width: 13px; height: 13px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 16px #a78bfa; }
+    h1 { margin-top: 20px; font-size: 54px; letter-spacing: -0.03em; font-weight: 800; line-height: 1.05; }
+    h1 span { background: linear-gradient(100deg, #c4b5fd, #f0abfc); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    .phone {
+      margin-top: 34px; width: 560px; height: 880px; border-radius: 64px; padding: 16px; z-index: 2;
+      background: linear-gradient(155deg, #46306f, #1d1231 55%, #301a52);
+      box-shadow: 0 50px 100px rgba(0, 0, 0, .58), inset 0 2px 0 rgba(255, 255, 255, .2);
+    }
+    .screen {
+      width: 100%; height: 100%; border-radius: 50px; background: #120b1f; overflow: hidden; position: relative;
+      padding: 30px 26px 20px; display: flex; flex-direction: column; gap: 18px;
+    }
+    .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(420px 300px at 82% 0%, rgba(167, 139, 250, .24), transparent 70%); pointer-events: none; }
+    .row { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+    .logo { width: 58px; height: 58px; border-radius: 19px; display: grid; place-items: center; font-size: 32px; background: linear-gradient(140deg, #a78bfa, #6d28d9); box-shadow: 0 10px 24px rgba(109, 40, 217, .45); }
+    .title { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; }
+    .sub { font-size: 16px; color: var(--muted); margin-top: 3px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 26px; padding: 20px; position: relative; z-index: 1; box-shadow: 0 16px 34px rgba(0, 0, 0, .28); }
+    .label { font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 13px; }
+    .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .mood { background: var(--card2); border: 1px solid rgba(167, 139, 250, .17); border-radius: 17px; display: grid; place-items: center; padding: 10px 0 8px; font-size: 37px; }
+    .mood b { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .mood.on { border-color: #a78bfa; background: rgba(167, 139, 250, .22); box-shadow: 0 0 0 2px rgba(167, 139, 250, .3); }
+    .mood.on b { color: #fff; }
+    .energy { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px; }
+    .e { background: var(--card2); border: 1px solid rgba(167, 139, 250, .17); border-radius: 13px; text-align: center; padding: 10px 0; font-size: 17px; color: var(--muted); }
+    .e.on { border-color: #a78bfa; color: #fff; background: rgba(167, 139, 250, .22); font-weight: 700; }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .tag { border: 1px solid var(--border); border-radius: 999px; padding: 8px 15px; font-size: 16px; color: var(--muted); background: var(--card2); }
+    .tag.on { background: linear-gradient(140deg, #a78bfa, #6d28d9); color: #fff; border-color: transparent; font-weight: 600; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+    .stat { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px 12px; text-align: center; position: relative; z-index: 1; }
+    .stat b { display: block; font-size: 27px; letter-spacing: -0.03em; }
+    .stat span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+    .report { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 26px; padding: 20px; position: relative; z-index: 1; overflow: hidden; }
+    .badge { display: inline-block; padding: 7px 14px; border-radius: 999px; background: rgba(167, 139, 250, .15); border: 1px solid var(--border); color: #d7c7fb; font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .report h3 { font-size: 20px; margin-bottom: 8px; }
+    .report p { font-size: 16.5px; line-height: 1.5; color: #d9cff0; }
+    .report ul { margin: 12px 0 0 20px; display: grid; gap: 8px; color: #e6def8; font-size: 16.5px; line-height: 1.45; }
+
+    .bottom { position: absolute; bottom: 38px; left: 0; right: 0; text-align: center; z-index: 2; }
+    .bottom .big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; }
+    .bottom .big b { color: #c4b5fd; }
+    .bottom .small { margin-top: 8px; font-size: 21px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="pill"><i></i>Бесплатный Telegram-бот</div>
+    <h1>Дневник <span>настроения</span></h1>
+  </div>
+
+  <div class="phone">
+    <div class="screen">
+      <div class="row">
+        <div class="logo">🌙</div>
+        <div>
+          <div class="title">Дневник настроения</div>
+          <div class="sub">Сегодня · 10 секунд на отметку</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">Как ты сейчас?</div>
+        <div class="moods">
+          <div class="mood">😞<b>1</b></div>
+          <div class="mood">🙁<b>2</b></div>
+          <div class="mood">😐<b>3</b></div>
+          <div class="mood on">🙂<b>4</b></div>
+          <div class="mood">😄<b>5</b></div>
+        </div>
+        <div class="energy">
+          <div class="e">⚡ 1</div>
+          <div class="e">⚡ 2</div>
+          <div class="e on">⚡ 3</div>
+          <div class="e">⚡ 4</div>
+          <div class="e">⚡ 5</div>
+        </div>
+        <div class="tags">
+          <div class="tag on"># сон</div>
+          <div class="tag"># работа</div>
+          <div class="tag on"># спорт</div>
+          <div class="tag"># общение</div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>4.1/5</b><span>настроение</span></div>
+        <div class="stat"><b>7</b><span>отметок</span></div>
+        <div class="stat"><b>⚡3.4</b><span>энергия</span></div>
+        <div class="stat"><b>1</b><span>тяжёлый день</span></div>
+      </div>
+
+      <div class="report">
+        <div class="badge">🤖 ИИ-разбор заметок</div>
+        <h3>Итоги за неделю</h3>
+        <p>Настроение росло к концу недели — особенно после прогулок и нормального сна.</p>
+        <ul>
+          <li>Ложиться на 20 минут раньше в будни</li>
+          <li>Оставить 15 минут прогулки в середине дня</li>
+          <li>Один спокойный вечер без работы</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="big">Открыть: <b>@forketreaper_bot</b></div>
+    <div class="small">ИИ-итоги · заметки · история · мини-игра</div>
+  </div>
+</body>
+</html>

@@ -19,7 +19,8 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 - Progress tracker for lessons (saved in `localStorage`)
 - Responsive design with a **dark purple theme by default** and a light theme toggle (saved in `localStorage`)
 - SEO-ready: bilingual titles/descriptions, Open Graph and Twitter cards, favicon, JSON-LD `Course`, `robots.txt` and `sitemap.xml`
-- Companion private Telegram mood bot with notes, AI digests and a Mini App for AI reports (`telegram-mood-bot/`, free Cloudflare Workers)
+- Companion private Telegram mood bot with notes, AI digests, a 5-tab Mini App (check-in, history, AI reports, Block Blast-style mini game, Boosty support) — `telegram-mood-bot/`, free Cloudflare Workers
+- Dedicated bilingual landing page for the bot: **[mood-bot.html](https://indexcoder043.github.io/vibe-coding-course/mood-bot.html)** with cover, screenshot and direct links to the bot and Boosty
 - Pure static site: no build tools, no dependencies
 
 ## 📚 What's inside / Что внутри
@@ -41,15 +42,20 @@ A friendly, beginner-focused mini-course website about **vibe coding** — build
 ```text
 .
 ├── index.html    # Page markup, SEO metadata, theme bootstrap
+├── mood-bot.html # Bilingual landing page for the Telegram mood bot
 ├── styles.css    # Styles (light + dark purple theme, responsive layout)
 ├── script.js     # Language switch, theme switch, progress, copy buttons
 ├── assets/
 │   ├── favicon.svg
-│   └── og-image.png   # 1200x630 social preview
+│   ├── og-image.png          # 1200x630 social preview (course)
+│   ├── mood-bot-og.png       # 1200x630 cover (mood bot)
+│   └── mood-bot-screenshot.png # 1080x1350 promo screenshot
 ├── robots.txt
 ├── sitemap.xml
 ├── telegram-mood-bot/   # Private mood bot (Cloudflare Workers + AI)
 │   ├── src/index.js
+│   ├── src/miniapp.html
+│   ├── promo/           # Cover/screenshot sources, post drafts
 │   ├── wrangler.toml
 │   └── README.md
 ├── README.md     # Project info

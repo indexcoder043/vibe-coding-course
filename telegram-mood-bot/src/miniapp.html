@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Итоги настроения</title>
+  <meta name="color-scheme" content="dark light" />
+  <title>Дневник настроения</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
@@ -14,209 +15,1046 @@
       --muted: #b9a9d4;
       --accent: #a78bfa;
       --accent-2: #c084fc;
+      --accent-deep: #7c3aed;
       --border: rgba(167, 139, 250, .22);
       --shadow: 0 12px 32px rgba(0, 0, 0, .35);
+      --danger: #ffb4b4;
     }
-    * { box-sizing: border-box; }
+    [data-theme="light"] {
+      --bg: #f6f2ff;
+      --card: #ffffff;
+      --card-2: #f0eaff;
+      --text: #241638;
+      --muted: #6b5a86;
+      --accent: #7c3aed;
+      --accent-2: #6d28d9;
+      --accent-deep: #5b21b6;
+      --border: rgba(124, 58, 237, .18);
+      --shadow: 0 12px 28px rgba(63, 32, 120, .12);
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; padding: 0; }
     body {
-      margin: 0;
       min-height: 100vh;
-      padding: 18px 16px calc(28px + env(safe-area-inset-bottom));
       background: radial-gradient(circle at 15% 0%, #2b1a45 0%, var(--bg) 55%);
       color: var(--text);
       font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
-    .wrap { max-width: 560px; margin: 0 auto; }
-    header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    [data-theme="light"] body { background: radial-gradient(circle at 15% 0%, #ede4ff 0%, var(--bg) 55%); }
+    button { font: inherit; color: inherit; }
+    .app { max-width: 560px; margin: 0 auto; padding: 16px 14px calc(92px + env(safe-area-inset-bottom)); }
+    .top { display: flex; align-items: center; gap: 12px; margin: 4px 2px 16px; }
     .logo {
-      width: 44px; height: 44px; flex: 0 0 44px;
-      display: grid; place-items: center; font-size: 24px;
-      border-radius: 14px;
-      background: linear-gradient(140deg, var(--accent), #7c3aed);
+      width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center;
+      font-size: 24px; border-radius: 14px;
+      background: linear-gradient(140deg, var(--accent), var(--accent-deep));
       box-shadow: var(--shadow);
     }
-    h1 { font-size: 20px; margin: 0; letter-spacing: -.02em; }
+    h1 { font-size: 20px; margin: 0; letter-spacing: -.02em; line-height: 1.2; }
     .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
+    .banner {
+      border-radius: 14px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 14px;
+      background: rgba(167, 139, 250, .15); border: 1px solid var(--border); color: var(--text);
     }
-    .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+    .banner.error { background: rgba(248, 113, 113, .15); border-color: rgba(248, 113, 113, .35); color: var(--danger); }
+    [hidden] { display: none !important; }
+    .view { display: none; }
+    .view.active { display: block; animation: fade .18s ease; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 10px; font-weight: 600; }
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .tab {
       appearance: none; border: 1px solid var(--border); background: var(--card-2);
-      color: var(--muted); border-radius: 12px; padding: 11px 6px; font: inherit; font-size: 13px;
-      cursor: pointer; transition: .18s ease;
+      color: var(--muted); border-radius: 12px; padding: 10px 6px; font-size: 13px; cursor: pointer;
+      transition: .18s ease;
     }
     .tab:hover { color: var(--text); border-color: var(--accent); }
     .tab.active {
-      background: linear-gradient(140deg, var(--accent), #7c3aed);
+      background: linear-gradient(140deg, var(--accent), var(--accent-deep));
       color: #fff; border-color: transparent; font-weight: 600;
       box-shadow: 0 6px 18px rgba(124, 58, 237, .35);
     }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .stat { background: var(--card-2); border-radius: 14px; padding: 13px 14px; }
-    .stat b { display: block; font-size: 23px; line-height: 1.2; letter-spacing: -.03em; }
-    .stat span { color: var(--muted); font-size: 12px; }
     .btn {
       width: 100%; appearance: none; border: 0; cursor: pointer;
-      background: linear-gradient(140deg, var(--accent), #7c3aed);
-      color: #fff; font: inherit; font-weight: 600; font-size: 15px;
-      border-radius: 14px; padding: 14px 16px;
-      box-shadow: 0 8px 22px rgba(124, 58, 237, .35);
-      transition: transform .15s ease, opacity .15s ease;
+      background: linear-gradient(140deg, var(--accent), var(--accent-deep));
+      color: #fff; font-weight: 600; font-size: 15px; border-radius: 14px; padding: 14px 16px;
+      box-shadow: 0 8px 22px rgba(124, 58, 237, .35); transition: transform .15s ease, opacity .15s ease;
     }
     .btn:hover { transform: translateY(-1px); }
-    .btn:disabled { opacity: .5; cursor: default; transform: none; }
-    .hint { color: var(--muted); font-size: 12.5px; text-align: center; margin: 12px 2px 0; }
-    .result { white-space: pre-wrap; font-size: 14.5px; line-height: 1.62; }
-    .result:empty { display: none; }
-    .badge {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(167, 139, 250, .14); border: 1px solid var(--border);
-      color: var(--accent-2); border-radius: 999px; padding: 5px 11px; font-size: 12px; margin-bottom: 12px;
-    }
+    .btn:disabled { opacity: .55; cursor: default; transform: none; }
+    .btn.ghost { background: var(--card-2); border: 1px solid var(--border); color: var(--text); box-shadow: none; }
+    .btn.small { width: auto; padding: 10px 14px; font-size: 13px; border-radius: 12px; }
+    .hint { color: var(--muted); font-size: 12.5px; text-align: center; margin: 12px 4px 0; }
     .spinner {
-      width: 18px; height: 18px; border-radius: 50%;
-      border: 2px solid rgba(255,255,255,.25); border-top-color: #fff;
-      animation: spin .7s linear infinite; display: inline-block; vertical-align: -4px; margin-right: 8px;
+      width: 16px; height: 16px; border-radius: 50%; display: inline-block; vertical-align: -3px; margin-right: 8px;
+      border: 2px solid rgba(255, 255, 255, .3); border-top-color: #fff; animation: spin .7s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .error { color: #ffb4b4; font-size: 13.5px; }
-    @media (prefers-color-scheme: light) {
-      :root { --bg: #f6f2ff; --card: #fff; --card-2: #f0eaff; --text: #241638; --muted: #6b5a86; }
-      body { background: radial-gradient(circle at 15% 0%, #ede4ff 0%, var(--bg) 55%); }
+
+    /* Today */
+    .mood-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .choice {
+      appearance: none; border: 1px solid var(--border); background: var(--card-2); border-radius: 14px;
+      padding: 9px 2px 7px; cursor: pointer; display: grid; gap: 2px; place-items: center; transition: .15s ease;
     }
+    .choice span { font-size: 24px; line-height: 1.15; }
+    .choice b { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .choice.active { border-color: var(--accent); background: rgba(167, 139, 250, .2); box-shadow: 0 0 0 2px rgba(167, 139, 250, .25); }
+    .choice.active b { color: var(--text); }
+    .energy-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .energy-choice {
+      appearance: none; border: 1px solid var(--border); background: var(--card-2); border-radius: 12px;
+      padding: 9px 2px; font-size: 13px; color: var(--muted); cursor: pointer; transition: .15s ease;
+    }
+    .energy-choice.active { border-color: var(--accent); color: var(--text); background: rgba(167, 139, 250, .2); font-weight: 600; }
+    .tags { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .chip {
+      appearance: none; border: 1px solid var(--border); background: var(--card-2); color: var(--muted);
+      border-radius: 999px; padding: 7px 12px; font-size: 13px; cursor: pointer; transition: .15s ease;
+    }
+    .chip.active { background: linear-gradient(140deg, var(--accent), var(--accent-deep)); color: #fff; border-color: transparent; }
+    textarea {
+      width: 100%; min-height: 92px; resize: vertical; border-radius: 14px; padding: 12px 13px;
+      border: 1px solid var(--border); background: var(--card-2); color: var(--text); font: inherit; font-size: 14px;
+      margin-bottom: 12px; outline: none;
+    }
+    textarea:focus { border-color: var(--accent); }
+    textarea::placeholder { color: var(--muted); opacity: .8; }
+
+    /* History */
+    .entry { padding: 14px 15px; }
+    .entry-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .entry-mood { font-size: 17px; }
+    .entry-mood b { font-size: 15px; }
+    .entry-date { color: var(--muted); font-size: 12.5px; }
+    .entry-meta { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+    .mini-chip { font-size: 11.5px; color: var(--accent-2); background: rgba(167, 139, 250, .13); border: 1px solid var(--border); border-radius: 999px; padding: 3px 9px; }
+    .entry-note { margin: 9px 0 0; font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .empty { color: var(--muted); font-size: 13.5px; text-align: center; }
+    .forbid { color: var(--danger); }
+
+    /* Reports */
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 12px; }
+    .stat { background: var(--card-2); border-radius: 14px; padding: 12px 13px; }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; letter-spacing: -.03em; }
+    .stat span { color: var(--muted); font-size: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(167, 139, 250, .14);
+      border: 1px solid var(--border); color: var(--accent-2); border-radius: 999px; padding: 5px 11px; font-size: 12px; margin-bottom: 12px;
+    }
+    .result { white-space: pre-wrap; font-size: 14.5px; line-height: 1.62; overflow-wrap: anywhere; }
+    .consent-copy { font-size: 13.5px; color: var(--muted); margin: 0 0 12px; }
+
+    /* Game */
+    .game-head { display: flex; align-items: center; gap: 9px; margin-bottom: 12px; }
+    .score-box { flex: 1; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 9px 12px; }
+    .score-box span { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+    .score-box b { font-size: 20px; letter-spacing: -.02em; }
+    .game-card { padding: 14px; }
+    .board-wrap { position: relative; }
+    .game-board {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; aspect-ratio: 1;
+      background: var(--card-2); border-radius: 14px; padding: 5px;
+    }
+    .cell { border-radius: 7px; background: rgba(167, 139, 250, .08); transition: background .12s ease, transform .12s ease; }
+    .cell.filled, .gc.filled, .pc.filled { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 2px 6px rgba(0, 0, 0, .18); }
+    .filled.cell-c0 { background: linear-gradient(145deg, #c4b5fd, #7c3aed); }
+    .filled.cell-c1 { background: linear-gradient(145deg, #f9a8d4, #db2777); }
+    .filled.cell-c2 { background: linear-gradient(145deg, #93c5fd, #2563eb); }
+    .filled.cell-c3 { background: linear-gradient(145deg, #6ee7b7, #059669); }
+    .filled.cell-c4 { background: linear-gradient(145deg, #fcd34d, #d97706); }
+    .filled.cell-c5 { background: linear-gradient(145deg, #fda4af, #e11d48); }
+    .cell.preview-ok { background: rgba(167, 139, 250, .55); }
+    .cell.preview-bad { background: rgba(248, 113, 113, .45); }
+    .pieces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 12px; }
+    .piece-slot {
+      appearance: none; border: 1px solid var(--border); background: var(--card-2); border-radius: 14px;
+      min-height: 68px; display: grid; place-items: center; cursor: grab; touch-action: none;
+      padding: 8px 4px; transition: border-color .15s ease, opacity .15s ease, transform .15s ease;
+    }
+    .piece-slot.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(167, 139, 250, .3); transform: translateY(-2px); }
+    .piece-slot.used { opacity: .35; cursor: default; color: var(--muted); font-size: 20px; }
+    .mini-grid { display: grid; gap: 3px; }
+    .pc { width: 14px; height: 14px; border-radius: 4px; }
+    .gc { width: 26px; height: 26px; border-radius: 6px; }
+    .drag-ghost {
+      position: fixed; z-index: 999; pointer-events: none; display: grid; gap: 3px;
+      filter: drop-shadow(0 10px 14px rgba(0, 0, 0, .45)); opacity: .92;
+    }
+    .game-over {
+      position: absolute; inset: 0; border-radius: 14px; display: grid; place-items: center; text-align: center;
+      background: rgba(10, 6, 20, .78); backdrop-filter: blur(3px); padding: 18px;
+    }
+    .game-over h3 { margin: 0 0 4px; font-size: 22px; }
+    .game-over p { margin: 0 0 14px; color: var(--muted); }
+
+    /* Support */
+    .support-emoji { font-size: 34px; margin-bottom: 4px; }
+    .support-title { margin: 0 0 8px; font-size: 19px; letter-spacing: -.02em; }
+    .support-text { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+    .support-text b { color: var(--text); }
+    .support-actions { display: grid; gap: 9px; }
+    .fineprint { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 0; }
+
+    /* Bottom tabs */
+    .tabbar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      border-top: 1px solid var(--border); backdrop-filter: blur(14px);
+    }
+    .tabbar button {
+      appearance: none; border: 0; background: transparent; color: var(--muted);
+      display: grid; gap: 2px; place-items: center; font-size: 10.5px; padding: 6px 2px; border-radius: 12px; cursor: pointer;
+      transition: color .15s ease, background .15s ease;
+    }
+    .tabbar button span { font-size: 19px; line-height: 1.15; }
+    .tabbar button.active { color: var(--accent-2); background: rgba(167, 139, 250, .13); font-weight: 600; }
+    [data-theme="light"] .tabbar button.active { color: var(--accent); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translate(-50%, 12px);
+      background: #1e1135; color: #fff; border: 1px solid rgba(167, 139, 250, .35);
+      border-radius: 999px; padding: 9px 16px; font-size: 13px; box-shadow: 0 10px 28px rgba(0, 0, 0, .45);
+      opacity: 0; pointer-events: none; transition: .2s ease; z-index: 200; max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="logo">🌙</div>
+  <div class="app">
+    <header class="top">
+      <div class="logo" aria-hidden="true">🌙</div>
       <div>
-        <h1>Итоги настроения</h1>
-        <div class="sub">Личный дневник · разбор с ИИ</div>
+        <h1>Дневник настроения</h1>
+        <div class="sub">Личный бот · ИИ-итоги · мини-игра</div>
       </div>
     </header>
 
-    <div class="card">
-      <div class="label">Период</div>
-      <div class="tabs" id="tabs">
-        <button class="tab active" data-period="week">Неделя</button>
-        <button class="tab" data-period="month">Месяц</button>
-        <button class="tab" data-period="year">Год</button>
-      </div>
-    </div>
+    <div class="banner error" id="globalError" hidden></div>
 
-    <div class="card" id="statsCard" hidden>
-      <div class="label">Коротко о периоде</div>
-      <div class="stats" id="stats"></div>
-    </div>
+    <main>
+      <!-- TODAY -->
+      <section class="view active" id="view-today">
+        <div class="card">
+          <p class="label">Как ты сейчас?</p>
+          <div class="mood-row" id="moodRow"></div>
+          <p class="label" style="margin-top:16px">Энергия</p>
+          <div class="energy-row" id="energyRow"></div>
+          <p class="label" style="margin-top:16px">Что повлияло?</p>
+          <div class="tags" id="tagRow"></div>
+          <textarea id="noteInput" maxlength="2000" placeholder="Заметка (необязательно): что произошло, что помогло или помешало..."></textarea>
+          <button class="btn" id="saveEntryBtn" type="button">Сохранить отметку</button>
+          <p class="hint" id="todaySummary"></p>
+        </div>
+      </section>
 
-    <button class="btn" id="run">✨ Сделать AI-разбор</button>
-    <p class="hint">Нужны хотя бы несколько отметок через /mood. Отчёт види только вы.</p>
+      <!-- HISTORY -->
+      <section class="view" id="view-history">
+        <div class="card">
+          <p class="label">История отметок</p>
+          <div class="tabs" id="historyTabs">
+            <button class="tab active" type="button" data-period="week">Неделя</button>
+            <button class="tab" type="button" data-period="month">Месяц</button>
+            <button class="tab" type="button" data-period="year">Год</button>
+          </div>
+        </div>
+        <div id="historyList"></div>
+      </section>
 
-    <div class="card" id="resultCard" hidden style="margin-top:14px">
-      <div class="badge" id="badge">🤖 Разбор заметок</div>
-      <div class="result" id="result"></div>
-    </div>
+      <!-- REPORTS -->
+      <section class="view" id="view-reports">
+        <div class="card">
+          <p class="label">Период</p>
+          <div class="tabs" id="reportTabs">
+            <button class="tab active" type="button" data-period="week">Неделя</button>
+            <button class="tab" type="button" data-period="month">Месяц</button>
+            <button class="tab" type="button" data-period="year">Год</button>
+          </div>
+        </div>
+        <div class="card" id="aiConsentCard" hidden>
+          <p class="label">ИИ-разбор</p>
+          <p class="consent-copy">Сейчас отчёты считаются по простым правилам. Разрешите ИИ-разбор, чтобы модель читала ваши заметки и давала более точные советы. Текст заметок отправляется только для ваших отчётов.</p>
+          <button class="btn ghost" id="enableAiBtn" type="button">🤖 Разрешить ИИ-разбор</button>
+        </div>
+        <button class="btn" id="runReportBtn" type="button">✨ Сделать AI-разбор</button>
+        <p class="hint">Нужна хотя бы одна отметка за выбранный период.</p>
+        <div class="card" id="reportResultCard" hidden style="margin-top:14px">
+          <div class="stats" id="reportStats"></div>
+          <div class="badge" id="reportBadge" hidden></div>
+          <div class="result" id="reportResult"></div>
+        </div>
+      </section>
+
+      <!-- GAME -->
+      <section class="view" id="view-game">
+        <div class="game-head">
+          <div class="score-box"><span>Очки</span><b id="scoreVal">0</b></div>
+          <div class="score-box"><span>Рекорд</span><b id="bestVal">0</b></div>
+          <button class="btn ghost small" id="newGameBtn" type="button">Заново</button>
+        </div>
+        <div class="card game-card">
+          <div class="board-wrap">
+            <div class="game-board" id="gameBoard"></div>
+            <div class="game-over" id="gameOver" hidden>
+              <div>
+                <h3>Ходов больше нет</h3>
+                <p>Очки: <b id="finalScore">0</b></p>
+                <button class="btn small" id="playAgainBtn" type="button">Играть снова</button>
+              </div>
+            </div>
+          </div>
+          <div class="pieces" id="pieces"></div>
+          <p class="hint">Перетащите фигуру на поле или выберите её и нажмите на клетку. Заполненные строки и столбцы исчезают.</p>
+        </div>
+      </section>
+
+      <!-- SUPPORT -->
+      <section class="view" id="view-support">
+        <div class="card">
+          <div class="support-emoji" aria-hidden="true">💜</div>
+          <h2 class="support-title">Поддержать проект</h2>
+          <p class="support-text">Бот <b>бесплатный</b>, без рекламы и подписок. Если дневник помогает вам лучше понимать своё состояние, можно поддержать автора на Boosty — <b>любая сумма</b> помогает развитию проекта и новым функциям.</p>
+          <div class="support-actions">
+            <button class="btn" id="supportBtn" type="button">💜 Поддержать на Boosty</button>
+            <button class="btn ghost" id="shareBtn" type="button">📤 Поделиться ботом</button>
+          </div>
+        </div>
+        <div class="card">
+          <p class="label">Приватность</p>
+          <p class="fineprint">Данные хранятся только в вашем хранилище Cloudflare. Доступ к приложению есть только у владельца бота. В любой момент можно выгрузить данные командой /export или удалить всё командой /delete. Бот не ставит диагнозов и не заменяет специалиста.</p>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" id="tabbar" aria-label="Разделы приложения">
+      <button type="button" class="active" data-tab="today"><span>📝</span>Сегодня</button>
+      <button type="button" data-tab="history"><span>📅</span>История</button>
+      <button type="button" data-tab="reports"><span>🤖</span>Отчёты</button>
+      <button type="button" data-tab="game"><span>🎮</span>Игра</button>
+      <button type="button" data-tab="support"><span>💜</span>Поддержать</button>
+    </nav>
   </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
-      var tg = window.Telegram && window.Telegram.WebApp;
-      var initData = tg ? tg.initData : new URLSearchParams(location.search).get('initData') || '';
-      var period = 'week';
+      'use strict';
 
-      if (tg) {
-        tg.ready();
-        tg.expand();
-        var p = tg.themeParams || {};
-        if (p.bg_color) document.documentElement.style.setProperty('--bg', p.bg_color);
-        if (p.secondary_bg_color) document.documentElement.style.setProperty('--card', p.secondary_bg_color);
-        if (p.text_color) document.documentElement.style.setProperty('--text', p.text_color);
-        if (p.hint_color) document.documentElement.style.setProperty('--muted', p.hint_color);
-        if (p.button_color) document.documentElement.style.setProperty('--accent', p.button_color);
+      var tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+      var MOOD_EMOJI = ['😞', '🙁', '😐', '🙂', '😄'];
+      var TAGS = ['сон', 'работа', 'спорт', 'общение', 'деньги', 'здоровье'];
+      var BOT_URL = 'https://t.me/forketreaper_bot';
+      var SUPPORT_URL = 'https://boosty.to/indexcoder793';
+
+      var state = {
+        profile: null,
+        today: '',
+        cache: {},
+        selectedMood: 0,
+        selectedEnergy: 0,
+        tags: [],
+        historyPeriod: 'week',
+        reportPeriod: 'week'
+      };
+
+      /* ------------------------------ helpers ------------------------------ */
+      var toastTimer = null;
+      function toast(message) {
+        var el = document.getElementById('toast');
+        el.textContent = message;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove('show'); }, 1900);
       }
 
-      var tabs = document.getElementById('tabs');
-      var run = document.getElementById('run');
-      var statsCard = document.getElementById('statsCard');
-      var stats = document.getElementById('stats');
-      var resultCard = document.getElementById('resultCard');
-      var result = document.getElementById('result');
-      var badge = document.getElementById('badge');
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
 
-      tabs.addEventListener('click', function (e) {
-        var btn = e.target.closest('.tab');
-        if (!btn) return;
-        period = btn.dataset.period;
-        [].forEach.call(tabs.children, function (b) { b.classList.toggle('active', b === btn); });
-        statsCard.hidden = true;
-        resultCard.hidden = true;
-        result.textContent = '';
-        run.disabled = false;
-        run.textContent = '✨ Сделать AI-разбор';
+      function showBanner(message) {
+        var el = document.getElementById('globalError');
+        el.textContent = message;
+        el.hidden = false;
+      }
+
+      function haptic(type) {
+        try {
+          if (!tg || !tg.HapticFeedback) return;
+          if (type === 'success') tg.HapticFeedback.notificationOccurred('success');
+          else if (type === 'error') tg.HapticFeedback.notificationOccurred('error');
+          else tg.HapticFeedback.impactOccurred('light');
+        } catch (e) {}
+      }
+
+      function describeError(err) {
+        if (err && (err.status === 401 || err.status === 403)) {
+          return 'Откройте приложение кнопкой «📊 Дневник» в боте @forketreaper_bot. Если ещё не активировали — отправьте боту /start.';
+        }
+        if (err && err.message === 'Failed to fetch') return 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
+        return 'Ошибка: ' + (err && err.message ? err.message : 'что-то пошло не так');
+      }
+
+      function handleError(err) {
+        showBanner(describeError(err));
+        toast(describeError(err));
+        haptic('error');
+      }
+
+      function api(path, payload) {
+        return fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(Object.assign({ initData: tg ? tg.initData : '' }, payload || {}))
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch (e) {}
+            if (!res.ok) {
+              var err = new Error(data.error || ('HTTP ' + res.status));
+              err.status = res.status;
+              throw err;
+            }
+            return data;
+          });
+        });
+      }
+
+      function fetchEntries(period) {
+        return api('/api/entries', { period: period }).then(function (data) {
+          state.cache[period] = data.entries || [];
+          state.profile = data.profile || state.profile;
+          state.today = data.today || state.today;
+          return data;
+        });
+      }
+
+      function formatDate(iso) {
+        if (!iso) return '';
+        var parts = String(iso).split('-');
+        if (parts.length !== 3) return iso;
+        var d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+      }
+
+      function openExternal(url, viaTelegram) {
+        try {
+          if (tg && viaTelegram && tg.openTelegramLink) { tg.openTelegramLink(url); return; }
+          if (tg && !viaTelegram && tg.openLink) { tg.openLink(url); return; }
+        } catch (e) {}
+        window.open(url, '_blank', 'noopener');
+      }
+
+      /* ------------------------------ tabs ------------------------------ */
+      var tabbar = document.getElementById('tabbar');
+      tabbar.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-tab]');
+        if (btn) switchTab(btn.dataset.tab);
       });
 
-      function showStats(s) {
-        var cells = [
-          ['Отметок', s.count],
-          ['Настроение', s.avgMood ? s.avgMood.toFixed(1) + '/5' : '—'],
-          ['Энергия', s.avgEnergy ? s.avgEnergy.toFixed(1) + '/5' : '—'],
-          ['Тяжёлых дней', s.lowDays]
-        ];
-        stats.innerHTML = cells.map(function (c) {
-          return '<div class="stat"><b>' + c[1] + '</b><span>' + c[0] + '</span></div>';
-        }).join('');
-        statsCard.hidden = false;
+      function switchTab(tab) {
+        [].forEach.call(document.querySelectorAll('.view'), function (view) {
+          view.classList.toggle('active', view.id === 'view-' + tab);
+        });
+        [].forEach.call(tabbar.querySelectorAll('button'), function (btn) {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+        window.scrollTo(0, 0);
+        if (tab === 'history') loadHistory();
+        if (tab === 'reports') loadProfileForReports();
+        if (tab === 'game') renderGame();
       }
 
-      run.addEventListener('click', async function () {
-        if (!initData) {
-          resultCard.hidden = false;
-          result.className = 'result error';
-          result.textContent = 'Откройте приложение из меню бота — так данные будут защищены.';
+      /* ------------------------------ today ------------------------------ */
+      function renderTodayControls() {
+        var moodRow = document.getElementById('moodRow');
+        moodRow.innerHTML = MOOD_EMOJI.map(function (emoji, i) {
+          var n = i + 1;
+          return '<button type="button" class="choice' + (state.selectedMood === n ? ' active' : '') + '" data-mood="' + n + '" aria-label="Настроение ' + n + '"><span>' + emoji + '</span><b>' + n + '</b></button>';
+        }).join('');
+
+        var energyRow = document.getElementById('energyRow');
+        energyRow.innerHTML = [1, 2, 3, 4, 5].map(function (n) {
+          return '<button type="button" class="energy-choice' + (state.selectedEnergy === n ? ' active' : '') + '" data-energy="' + n + '">⚡ ' + n + '</button>';
+        }).join('');
+
+        var tagRow = document.getElementById('tagRow');
+        tagRow.innerHTML = TAGS.map(function (tag) {
+          return '<button type="button" class="chip' + (state.tags.indexOf(tag) !== -1 ? ' active' : '') + '" data-tag="' + tag + '">#' + tag + '</button>';
+        }).join('');
+      }
+
+      document.getElementById('moodRow').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-mood]');
+        if (!btn) return;
+        var n = Number(btn.dataset.mood);
+        state.selectedMood = state.selectedMood === n ? 0 : n;
+        renderTodayControls();
+      });
+      document.getElementById('energyRow').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-energy]');
+        if (!btn) return;
+        var n = Number(btn.dataset.energy);
+        state.selectedEnergy = state.selectedEnergy === n ? 0 : n;
+        renderTodayControls();
+      });
+      document.getElementById('tagRow').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tag]');
+        if (!btn) return;
+        var tag = btn.dataset.tag;
+        var idx = state.tags.indexOf(tag);
+        if (idx === -1) state.tags.push(tag); else state.tags.splice(idx, 1);
+        renderTodayControls();
+      });
+
+      function renderTodaySummary() {
+        var el = document.getElementById('todaySummary');
+        var entries = state.cache.week || [];
+        var todayEntries = entries.filter(function (entry) { return entry.date === state.today; });
+        if (!state.today) { el.textContent = ''; return; }
+        if (!todayEntries.length) { el.textContent = 'Сегодня ещё нет отметки.'; return; }
+        var entry = todayEntries[0];
+        var parts = ['Сегодня: ' + MOOD_EMOJI[entry.mood - 1] + ' ' + entry.mood + '/5'];
+        if (entry.energy) parts.push('⚡' + entry.energy);
+        if (entry.tags && entry.tags.length) parts.push(entry.tags.map(function (tag) { return '#' + tag; }).join(' '));
+        el.textContent = parts.join(' · ') + ' ✓';
+      }
+
+      document.getElementById('saveEntryBtn').addEventListener('click', function () {
+        var btn = this;
+        if (!state.selectedMood) { toast('Выбери настроение от 1 до 5'); return; }
+        btn.disabled = true;
+        btn.textContent = 'Сохраняю…';
+        api('/api/entry', {
+          mood: state.selectedMood,
+          energy: state.selectedEnergy,
+          tags: state.tags.slice(),
+          note: document.getElementById('noteInput').value
+        }).then(function () {
+          state.selectedMood = 0;
+          state.selectedEnergy = 0;
+          state.tags = [];
+          document.getElementById('noteInput').value = '';
+          renderTodayControls();
+          return fetchEntries('week').then(function () {
+            renderTodaySummary();
+            haptic('success');
+            toast('Сохранено ✓');
+          });
+        }).catch(function (err) {
+          handleError(err);
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = 'Сохранить отметку';
+        });
+      });
+
+      /* ------------------------------ history ------------------------------ */
+      var historyTabs = document.getElementById('historyTabs');
+      historyTabs.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-period]');
+        if (!btn) return;
+        state.historyPeriod = btn.dataset.period;
+        [].forEach.call(historyTabs.querySelectorAll('.tab'), function (tab) {
+          tab.classList.toggle('active', tab === btn);
+        });
+        if (state.cache[state.historyPeriod]) renderHistory();
+        loadHistory();
+      });
+
+      function entryCardHtml(entry) {
+        var tags = (entry.tags || []).map(function (tag) {
+          return '<span class="mini-chip">#' + escapeHtml(tag) + '</span>';
+        }).join('');
+        var note = entry.note ? '<p class="entry-note">' + escapeHtml(entry.note) + '</p>' : '';
+        return '<article class="card entry">' +
+          '<div class="entry-top"><div class="entry-mood">' + (MOOD_EMOJI[entry.mood - 1] || '') + ' <b>' + entry.mood + '/5</b></div>' +
+          '<div class="entry-date">' + escapeHtml(formatDate(entry.date)) + '</div></div>' +
+          (entry.energy ? '<div class="entry-meta">⚡ Энергия ' + entry.energy + '/5</div>' : '') +
+          (tags ? '<div class="entry-tags">' + tags + '</div>' : '') +
+          note + '</article>';
+      }
+
+      function renderHistory() {
+        var list = document.getElementById('historyList');
+        var entries = state.cache[state.historyPeriod] || [];
+        if (!entries.length) {
+          list.innerHTML = '<div class="card empty">За этот период ещё нет отметок. Отметьте настроение на вкладке «Сегодня».</div>';
           return;
         }
-        run.disabled = true;
-        run.innerHTML = '<span class="spinner"></span>Считаю…';
-        resultCard.hidden = true;
-        try {
-          var res = await fetch('/api/report', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ initData: initData, period: period })
-          });
-          var data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Ошибка сервера');
-          if (!data.stats) {
-            resultCard.hidden = false;
-            result.className = 'result';
-            result.textContent = 'За этот период ещё нет отметок. Напишите боту /mood — и вернитесь сюда.';
-            run.disabled = false;
-            run.textContent = '✨ Повторить';
-            return;
-          }
-          showStats(data.stats);
-          badge.textContent = data.usedAi ? '🤖 Разбор заметок' : '📏 Разбор по правилам';
-          result.className = 'result';
-          result.textContent = data.report;
-          resultCard.hidden = false;
-          if (tg) tg.HapticFeedback.impactOccurred('light');
-        } catch (err) {
-          resultCard.hidden = false;
-          result.className = 'result error';
-          result.textContent = 'Не получилось: ' + err.message;
+        list.innerHTML = entries.map(entryCardHtml).join('');
+      }
+
+      function loadHistory() {
+        var cached = state.cache[state.historyPeriod];
+        if (cached) renderHistory();
+        if (!tg || !tg.initData) {
+          if (!cached) document.getElementById('historyList').innerHTML = '<div class="card empty">История доступна при открытии из Telegram.</div>';
+          return;
         }
-        run.disabled = false;
-        run.textContent = '✨ Сделать AI-разбор';
+        fetchEntries(state.historyPeriod).then(function () {
+          renderHistory();
+          renderTodaySummary();
+        }).catch(function (err) {
+          if (!cached) document.getElementById('historyList').innerHTML = '<div class="card empty forbid">' + escapeHtml(describeError(err)) + '</div>';
+          else toast(describeError(err));
+        });
+      }
+
+      /* ------------------------------ reports ------------------------------ */
+      var reportTabs = document.getElementById('reportTabs');
+      reportTabs.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-period]');
+        if (!btn) return;
+        state.reportPeriod = btn.dataset.period;
+        [].forEach.call(reportTabs.querySelectorAll('.tab'), function (tab) {
+          tab.classList.toggle('active', tab === btn);
+        });
+        document.getElementById('reportResultCard').hidden = true;
       });
+
+      function renderConsent() {
+        var card = document.getElementById('aiConsentCard');
+        card.hidden = !(state.profile && !state.profile.consentAi);
+      }
+
+      function loadProfileForReports() {
+        renderConsent();
+        if (state.profile || !tg || !tg.initData) return;
+        fetchEntries('week').then(function () {
+          renderConsent();
+          renderTodaySummary();
+        }).catch(function (err) { showBanner(describeError(err)); });
+      }
+
+      document.getElementById('enableAiBtn').addEventListener('click', function () {
+        var btn = this;
+        btn.disabled = true;
+        api('/api/profile', { consentAi: true }).then(function (data) {
+          state.profile = data.profile;
+          renderConsent();
+          haptic('success');
+          toast('ИИ-разбор включён 🤖');
+        }).catch(function (err) {
+          btn.disabled = false;
+          handleError(err);
+        });
+      });
+
+      function renderReport(data) {
+        var card = document.getElementById('reportResultCard');
+        var statsEl = document.getElementById('reportStats');
+        var badge = document.getElementById('reportBadge');
+        var result = document.getElementById('reportResult');
+        card.hidden = false;
+        if (!data.stats) {
+          statsEl.innerHTML = '';
+          badge.hidden = true;
+          result.className = 'result';
+          result.textContent = 'За этот период ещё нет отметок. Отметьте настроение на вкладке «Сегодня».';
+          return;
+        }
+        var cells = [
+          ['Отметок', data.stats.count],
+          ['Настроение', data.stats.avgMood ? data.stats.avgMood.toFixed(1) + '/5' : '—'],
+          ['Энергия', data.stats.avgEnergy ? data.stats.avgEnergy.toFixed(1) + '/5' : '—'],
+          ['Тяжёлых дней', data.stats.lowDays]
+        ];
+        statsEl.innerHTML = cells.map(function (cell) {
+          return '<div class="stat"><b>' + escapeHtml(cell[1]) + '</b><span>' + escapeHtml(cell[0]) + '</span></div>';
+        }).join('');
+        badge.hidden = false;
+        badge.textContent = data.usedAi ? '🤖 Разбор заметок' : '📏 Разбор по правилам';
+        result.className = 'result';
+        result.textContent = data.report || '';
+        haptic('light');
+      }
+
+      document.getElementById('runReportBtn').addEventListener('click', function () {
+        var btn = this;
+        if (!tg || !tg.initData) {
+          handleError({ status: 401 });
+          return;
+        }
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Считаю…';
+        api('/api/report', { period: state.reportPeriod }).then(function (data) {
+          renderReport(data);
+        }).catch(function (err) {
+          handleError(err);
+        }).then(function () {
+          btn.disabled = false;
+          btn.textContent = '✨ Сделать AI-разбор';
+        });
+      });
+
+      /* ------------------------------ support ------------------------------ */
+      document.getElementById('supportBtn').addEventListener('click', function () {
+        openExternal(SUPPORT_URL, false);
+      });
+      document.getElementById('shareBtn').addEventListener('click', function () {
+        var share = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_URL) + '&text=' +
+          encodeURIComponent('Личный дневник настроения с ИИ-итогами и мини-игрой');
+        openExternal(share, true);
+      });
+
+      /* ------------------------------ game ------------------------------ */
+      var BOARD_SIZE = 8;
+      var GAME_COLORS = 6;
+      var SHAPES = [
+        [[0, 0]],
+        [[0, 0], [0, 1]],
+        [[0, 0], [1, 0]],
+        [[0, 0], [0, 1], [0, 2]],
+        [[0, 0], [1, 0], [2, 0]],
+        [[0, 0], [0, 1], [1, 0], [1, 1]],
+        [[0, 0], [0, 1], [0, 2], [1, 0]],
+        [[0, 0], [0, 1], [0, 2], [1, 2]],
+        [[0, 0], [1, 0], [1, 1], [1, 2]],
+        [[0, 2], [1, 0], [1, 1], [1, 2]],
+        [[0, 0], [1, 0], [2, 0], [1, 1]],
+        [[0, 1], [1, 0], [1, 1]],
+        [[0, 0], [0, 1], [1, 1], [1, 2]],
+        [[0, 1], [0, 2], [1, 0], [1, 1]],
+        [[0, 0], [0, 1], [1, 0]],
+        [[0, 0], [0, 1], [1, 1]],
+        [[0, 1], [1, 0], [1, 1]],
+        [[0, 0], [1, 0], [1, 1]]
+      ];
+
+      var game = {
+        grid: emptyGrid(),
+        pieces: [],
+        score: 0,
+        best: 0,
+        selected: -1
+      };
+      try { game.best = Number(localStorage.getItem('moodGameBest') || '0') || 0; } catch (e) {}
+
+      function emptyGrid() {
+        var grid = [];
+        for (var r = 0; r < BOARD_SIZE; r++) {
+          var row = [];
+          for (var c = 0; c < BOARD_SIZE; c++) row.push(null);
+          grid.push(row);
+        }
+        return grid;
+      }
+
+      function normalizeShape(shape) {
+        var minR = Infinity, minC = Infinity;
+        shape.forEach(function (p) {
+          if (p[0] < minR) minR = p[0];
+          if (p[1] < minC) minC = p[1];
+        });
+        return shape.map(function (p) { return [p[0] - minR, p[1] - minC]; });
+      }
+
+      function newPiece() {
+        var shape = normalizeShape(SHAPES[Math.floor(Math.random() * SHAPES.length)]);
+        var rows = 0, cols = 0;
+        shape.forEach(function (p) {
+          if (p[0] + 1 > rows) rows = p[0] + 1;
+          if (p[1] + 1 > cols) cols = p[1] + 1;
+        });
+        return {
+          shape: shape,
+          rows: rows,
+          cols: cols,
+          color: Math.floor(Math.random() * GAME_COLORS),
+          used: false
+        };
+      }
+
+      function canPlace(grid, shape, row, col) {
+        if (row < 0 || col < 0) return false;
+        for (var i = 0; i < shape.length; i++) {
+          var rr = row + shape[i][0];
+          var cc = col + shape[i][1];
+          if (rr < 0 || cc < 0 || rr >= BOARD_SIZE || cc >= BOARD_SIZE || grid[rr][cc] !== null) return false;
+        }
+        return true;
+      }
+
+      function hasAnyMove() {
+        for (var i = 0; i < game.pieces.length; i++) {
+          var piece = game.pieces[i];
+          if (piece.used) continue;
+          for (var r = 0; r <= BOARD_SIZE - piece.rows; r++) {
+            for (var c = 0; c <= BOARD_SIZE - piece.cols; c++) {
+              if (canPlace(game.grid, piece.shape, r, c)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function newGame() {
+        game.grid = emptyGrid();
+        game.score = 0;
+        game.selected = -1;
+        game.pieces = [newPiece(), newPiece(), newPiece()];
+        document.getElementById('gameOver').hidden = true;
+        renderGame();
+      }
+
+      function showGameOver() {
+        document.getElementById('finalScore').textContent = game.score;
+        document.getElementById('gameOver').hidden = false;
+        haptic('error');
+      }
+
+      function renderGame() {
+        var board = document.getElementById('gameBoard');
+        if (!board) return;
+        var cells = '';
+        for (var r = 0; r < BOARD_SIZE; r++) {
+          for (var c = 0; c < BOARD_SIZE; c++) {
+            var value = game.grid[r][c];
+            cells += '<div class="cell' + (value === null ? '' : ' filled cell-c' + value) + '" data-r="' + r + '" data-c="' + c + '"></div>';
+          }
+        }
+        board.innerHTML = cells;
+
+        var piecesEl = document.getElementById('pieces');
+        piecesEl.innerHTML = game.pieces.map(function (piece, index) {
+          if (piece.used) return '<div class="piece-slot used" aria-hidden="true"><span>✓</span></div>';
+          var inner = '';
+          for (var pr = 0; pr < piece.rows; pr++) {
+            for (var pc = 0; pc < piece.cols; pc++) {
+              var filled = piece.shape.some(function (s) { return s[0] === pr && s[1] === pc; });
+              inner += '<div class="pc' + (filled ? ' filled cell-c' + piece.color : '') + '"></div>';
+            }
+          }
+          return '<button type="button" class="piece-slot' + (game.selected === index ? ' selected' : '') +
+            '" data-piece="' + index + '" aria-label="Фигура ' + (index + 1) + '">' +
+            '<span class="mini-grid" style="grid-template-columns:repeat(' + piece.cols + ',1fr)">' + inner + '</span></button>';
+        }).join('');
+
+        document.getElementById('scoreVal').textContent = game.score;
+        document.getElementById('bestVal').textContent = game.best;
+      }
+
+      function placePiece(index, row, col) {
+        var piece = game.pieces[index];
+        if (!piece || piece.used || !canPlace(game.grid, piece.shape, row, col)) return false;
+        piece.shape.forEach(function (s) {
+          game.grid[row + s[0]][col + s[1]] = piece.color;
+        });
+        piece.used = true;
+        game.selected = -1;
+        game.score += piece.shape.length;
+
+        var fullRows = [];
+        var fullCols = [];
+        for (var r = 0; r < BOARD_SIZE; r++) {
+          var rowFull = true;
+          for (var c = 0; c < BOARD_SIZE; c++) if (game.grid[r][c] === null) { rowFull = false; break; }
+          if (rowFull) fullRows.push(r);
+        }
+        for (var c2 = 0; c2 < BOARD_SIZE; c2++) {
+          var colFull = true;
+          for (var r2 = 0; r2 < BOARD_SIZE; r2++) if (game.grid[r2][c2] === null) { colFull = false; break; }
+          if (colFull) fullCols.push(c2);
+        }
+        var lines = fullRows.length + fullCols.length;
+        if (lines) {
+          fullRows.forEach(function (rr) {
+            for (var cc = 0; cc < BOARD_SIZE; cc++) game.grid[rr][cc] = null;
+          });
+          fullCols.forEach(function (cc) {
+            for (var rr = 0; rr < BOARD_SIZE; rr++) game.grid[rr][cc] = null;
+          });
+          game.score += lines * 8;
+          toast((lines > 1 ? 'Комбо! ' : 'Линия очищена! ') + '+' + (lines * 8));
+        }
+
+        if (game.score > game.best) {
+          game.best = game.score;
+          try { localStorage.setItem('moodGameBest', String(game.best)); } catch (e) {}
+        }
+        if (game.pieces.every(function (p) { return p.used; })) {
+          game.pieces = [newPiece(), newPiece(), newPiece()];
+        }
+        renderGame();
+        if (!hasAnyMove()) showGameOver();
+        return true;
+      }
+
+      function findNearestPlacement(piece, tapRow, tapCol) {
+        var best = null;
+        var bestDist = Infinity;
+        var centerR = (piece.rows - 1) / 2;
+        var centerC = (piece.cols - 1) / 2;
+        for (var r = 0; r <= BOARD_SIZE - piece.rows; r++) {
+          for (var c = 0; c <= BOARD_SIZE - piece.cols; c++) {
+            if (!canPlace(game.grid, piece.shape, r, c)) continue;
+            var dist = Math.abs(r + centerR - tapRow) + Math.abs(c + centerC - tapCol);
+            if (dist < bestDist) { bestDist = dist; best = { row: r, col: c }; }
+          }
+        }
+        return best;
+      }
+
+      function cellAtPoint(x, y) {
+        var board = document.getElementById('gameBoard');
+        var rect = board.getBoundingClientRect();
+        if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return null;
+        var c = Math.floor((x - rect.left) / (rect.width / BOARD_SIZE));
+        var r = Math.floor((y - rect.top) / (rect.height / BOARD_SIZE));
+        c = Math.max(0, Math.min(BOARD_SIZE - 1, c));
+        r = Math.max(0, Math.min(BOARD_SIZE - 1, r));
+        return { r: r, c: c };
+      }
+
+      function clearPreview() {
+        [].forEach.call(document.querySelectorAll('#gameBoard .cell.preview-ok, #gameBoard .cell.preview-bad'), function (el) {
+          el.classList.remove('preview-ok', 'preview-bad');
+        });
+      }
+
+      function highlightPreview(piece, row, col) {
+        clearPreview();
+        if (!piece || row < 0 || col < 0) return;
+        var ok = canPlace(game.grid, piece.shape, row, col);
+        piece.shape.forEach(function (s) {
+          var rr = row + s[0];
+          var cc = col + s[1];
+          if (rr < 0 || cc < 0 || rr >= BOARD_SIZE || cc >= BOARD_SIZE) return;
+          var cell = document.querySelector('#gameBoard .cell[data-r="' + rr + '"][data-c="' + cc + '"]');
+          if (cell) cell.classList.add(ok ? 'preview-ok' : 'preview-bad');
+        });
+      }
+
+      var drag = null;
+      var lastDragEnd = 0;
+
+      document.getElementById('pieces').addEventListener('pointerdown', function (e) {
+        var el = e.target.closest('.piece-slot');
+        if (!el || el.classList.contains('used')) return;
+        var index = Number(el.dataset.piece);
+        if (!game.pieces[index]) return;
+        e.preventDefault();
+        drag = { index: index, startX: e.clientX, startY: e.clientY, moved: false, ghost: null, row: -1, col: -1 };
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.startX;
+        var dy = e.clientY - drag.startY;
+        if (!drag.moved) {
+          if (Math.abs(dx) + Math.abs(dy) < 8) return;
+          var piece = game.pieces[drag.index];
+          if (!piece) { drag = null; return; }
+          drag.moved = true;
+          var ghost = document.createElement('div');
+          ghost.className = 'drag-ghost';
+          ghost.style.gridTemplateColumns = 'repeat(' + piece.cols + ', 26px)';
+          var inner = '';
+          for (var r = 0; r < piece.rows; r++) {
+            for (var c = 0; c < piece.cols; c++) {
+              var filled = piece.shape.some(function (s) { return s[0] === r && s[1] === c; });
+              inner += '<div class="gc' + (filled ? ' filled cell-c' + piece.color : '') + '"></div>';
+            }
+          }
+          ghost.innerHTML = inner;
+          document.body.appendChild(ghost);
+          drag.ghost = ghost;
+        }
+        var current = game.pieces[drag.index];
+        if (!current) return;
+        if (drag.ghost) {
+          drag.ghost.style.left = (e.clientX + 10) + 'px';
+          drag.ghost.style.top = (e.clientY - current.rows * 29 - 14) + 'px';
+        }
+        var pos = cellAtPoint(e.clientX, e.clientY);
+        drag.row = pos ? pos.r : -1;
+        drag.col = pos ? pos.c : -1;
+        highlightPreview(pos ? current : null, drag.row, drag.col);
+      }, { passive: false });
+
+      window.addEventListener('pointerup', function () {
+        if (!drag) return;
+        var current = drag;
+        drag = null;
+        if (current.ghost && current.ghost.parentNode) current.ghost.parentNode.removeChild(current.ghost);
+        clearPreview();
+        var piece = game.pieces[current.index];
+        if (!piece) return;
+        if (!current.moved) {
+          game.selected = game.selected === current.index ? -1 : current.index;
+          renderGame();
+          return;
+        }
+        lastDragEnd = Date.now();
+        if (current.row >= 0 && current.col >= 0 && canPlace(game.grid, piece.shape, current.row, current.col)) {
+          placePiece(current.index, current.row, current.col);
+        } else {
+          toast('Сюда не помещается');
+        }
+      });
+
+      window.addEventListener('pointercancel', function () {
+        if (!drag) return;
+        if (drag.ghost && drag.ghost.parentNode) drag.ghost.parentNode.removeChild(drag.ghost);
+        drag = null;
+        clearPreview();
+      });
+
+      document.getElementById('gameBoard').addEventListener('click', function (e) {
+        if (Date.now() - lastDragEnd < 300) return;
+        if (game.selected < 0) return;
+        var cell = e.target.closest('.cell');
+        if (!cell) return;
+        var piece = game.pieces[game.selected];
+        if (!piece) return;
+        var placement = findNearestPlacement(piece, Number(cell.dataset.r), Number(cell.dataset.c));
+        if (placement) placePiece(game.selected, placement.row, placement.col);
+        else toast('Сюда не помещается');
+      });
+
+      document.getElementById('newGameBtn').addEventListener('click', newGame);
+      document.getElementById('playAgainBtn').addEventListener('click', newGame);
+
+      /* ------------------------------ boot ------------------------------ */
+      function boot() {
+        if (tg) {
+          try {
+            tg.ready();
+            tg.expand();
+            document.documentElement.dataset.theme = tg.colorScheme === 'light' ? 'light' : 'dark';
+            if (tg.setHeaderColor) tg.setHeaderColor(tg.colorScheme === 'light' ? '#f6f2ff' : '#120b1f');
+            if (tg.setBackgroundColor) tg.setBackgroundColor(tg.colorScheme === 'light' ? '#f6f2ff' : '#120b1f');
+          } catch (e) {}
+        }
+        renderTodayControls();
+        newGame();
+        if (!tg || !tg.initData) {
+          showBanner('Это приложение работает внутри Telegram. Откройте бота @forketreaper_bot и нажмите «📊 Дневник». Мини-игра доступна и здесь.');
+          renderTodaySummary();
+          return;
+        }
+        fetchEntries('week').then(function () {
+          renderTodaySummary();
+          renderConsent();
+          if (document.getElementById('view-history').classList.contains('active')) renderHistory();
+        }).catch(function (err) {
+          showBanner(describeError(err));
+        });
+      }
+
+      boot();
     })();
   </script>
 </body>

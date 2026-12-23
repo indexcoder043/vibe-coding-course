@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <title>Mood bot cover</title>
+  <style>
+    :root {
+      --bg: #120b1f;
+      --card: #241638;
+      --card2: #2e1c47;
+      --text: #f4efff;
+      --muted: #b9a9d4;
+      --accent: #a78bfa;
+      --deep: #7c3aed;
+      --border: rgba(167, 139, 250, .26);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1200px; height: 630px; overflow: hidden; }
+    body {
+      font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(600px 420px at 88% 18%, rgba(167, 139, 250, .34), transparent 65%),
+        radial-gradient(520px 420px at 8% 92%, rgba(192, 132, 252, .24), transparent 62%),
+        linear-gradient(135deg, #150d25 0%, #120b1f 45%, #1d1032 100%);
+      position: relative;
+    }
+    .orb { position: absolute; border-radius: 50%; filter: blur(10px); opacity: .55; }
+    .orb1 { width: 160px; height: 160px; left: 430px; top: -60px; background: radial-gradient(circle at 35% 35%, #c4b5fd, #6d28d9 70%); }
+    .orb2 { width: 90px; height: 90px; left: 520px; bottom: 42px; background: radial-gradient(circle at 35% 35%, #f0abfc, #a21caf 70%); opacity: .35; }
+    .stage { position: relative; width: 100%; height: 100%; padding: 58px 64px; display: flex; align-items: center; gap: 44px; }
+    .copy { flex: 1 1 520px; z-index: 2; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 9px; padding: 9px 17px; border-radius: 999px;
+      background: rgba(167, 139, 250, .16); border: 1px solid var(--border); color: #ddd2f7;
+      font-size: 20px; font-weight: 600; margin-bottom: 24px;
+    }
+    .pill i { width: 10px; height: 10px; border-radius: 50%; background: #a78bfa; box-shadow: 0 0 14px #a78bfa; }
+    h1 { font-size: 78px; line-height: 1.02; letter-spacing: -0.035em; font-weight: 800; }
+    h1 span { display: block; background: linear-gradient(100deg, #c4b5fd 0%, #e9d5ff 40%, #f0abfc 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .lead { margin-top: 20px; font-size: 27px; color: var(--muted); font-weight: 500; letter-spacing: -0.01em; }
+    .feats { display: flex; gap: 10px; margin-top: 30px; flex-wrap: wrap; }
+    .feat { padding: 9px 15px; border-radius: 12px; background: rgba(36, 22, 56, .85); border: 1px solid var(--border); font-size: 18px; color: #ded4f5; }
+    .url { margin-top: 30px; display: inline-flex; align-items: center; gap: 10px; font-size: 20px; color: #cbbcf0; font-weight: 600; }
+    .url b { color: #fff; }
+
+    .phone {
+      width: 318px; height: 536px; flex: 0 0 318px; border-radius: 44px; padding: 12px; position: relative; z-index: 2;
+      background: linear-gradient(155deg, #3a2560, #1b102c 55%, #2b1747);
+      box-shadow: 0 40px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .18);
+      transform: rotate(2.4deg);
+    }
+    .screen { width: 100%; height: 100%; border-radius: 34px; background: #120b1f; overflow: hidden; position: relative; padding: 18px 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+    .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(240px 180px at 80% 0%, rgba(167, 139, 250, .22), transparent 70%); pointer-events: none; }
+    .row { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+    .logo { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: linear-gradient(140deg, #a78bfa, #6d28d9); }
+    .title { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 11px 12px; position: relative; z-index: 1; }
+    .label { font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+    .moods { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .mood { background: var(--card2); border: 1px solid rgba(167, 139, 250, .16); border-radius: 10px; display: grid; place-items: center; padding: 5px 0 4px; font-size: 21px; }
+    .mood b { font-size: 8px; color: var(--muted); margin-top: 1px; }
+    .mood.on { border-color: #a78bfa; background: rgba(167, 139, 250, .22); box-shadow: 0 0 0 1.5px rgba(167, 139, 250, .3); }
+    .mood.on b { color: #fff; }
+    .chart { display: flex; align-items: flex-end; gap: 7px; height: 68px; }
+    .bar { flex: 1; border-radius: 6px 6px 3px 3px; background: linear-gradient(180deg, #c084fc, #6d28d9); opacity: .92; }
+    .bar.muted { opacity: .35; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .stat { background: var(--card2); border-radius: 10px; padding: 7px 8px; }
+    .stat b { display: block; font-size: 15px; }
+    .stat span { font-size: 8.5px; color: var(--muted); }
+    .game { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
+    .cell { aspect-ratio: 1; border-radius: 4px; background: rgba(167, 139, 250, .09); }
+    .cell.f1 { background: linear-gradient(145deg, #c4b5fd, #7c3aed); }
+    .cell.f2 { background: linear-gradient(145deg, #f9a8d4, #db2777); }
+    .cell.f3 { background: linear-gradient(145deg, #93c5fd, #2563eb); }
+    .cell.f4 { background: linear-gradient(145deg, #6ee7b7, #059669); }
+    .cell.f5 { background: linear-gradient(145deg, #fcd34d, #d97706); }
+    .piece-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 9px; }
+    .mini { background: var(--card2); border: 1px solid var(--border); border-radius: 11px; height: 38px; display: flex; align-items: center; justify-content: center; gap: 3px; }
+    .mini i { width: 12px; height: 12px; border-radius: 3px; display: block; }
+    .c1 { background: linear-gradient(145deg, #c4b5fd, #7c3aed); }
+    .c2 { background: linear-gradient(145deg, #f9a8d4, #db2777); }
+    .c4 { background: linear-gradient(145deg, #6ee7b7, #059669); }
+    .c5 { background: linear-gradient(145deg, #fcd34d, #d97706); }
+    .brandline { position: absolute; right: 46px; bottom: 26px; z-index: 3; font-size: 17px; color: #b9a9d4; letter-spacing: .01em; }
+    .brandline b { color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="stage">
+    <div class="copy">
+      <div class="pill"><i></i>Бесплатный Telegram-бот</div>
+      <h1>Дневник <span>настроения</span></h1>
+      <div class="lead">ИИ-итоги · заметки · мини-игра</div>
+      <div class="feats">
+        <div class="feat">10 секунд в день</div>
+        <div class="feat">Неделя · месяц · год</div>
+        <div class="feat">Приватно</div>
+      </div>
+      <div class="url">📲 <b>@forketreaper_bot</b></div>
+    </div>
+
+    <div class="phone">
+      <div class="screen">
+        <div class="row">
+          <div class="logo">🌙</div>
+          <div>
+            <div class="title">Дневник настроения</div>
+            <div class="sub">Сегодня, 21:00 · ИИ-итоги</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">Как ты сейчас?</div>
+          <div class="moods">
+            <div class="mood">😞<b>1</b></div>
+            <div class="mood">🙁<b>2</b></div>
+            <div class="mood">😐<b>3</b></div>
+            <div class="mood on">🙂<b>4</b></div>
+            <div class="mood">😄<b>5</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">Настроение за неделю</div>
+          <div class="chart">
+            <div class="bar muted" style="height:48%"></div>
+            <div class="bar" style="height:66%"></div>
+            <div class="bar" style="height:54%"></div>
+            <div class="bar muted" style="height:38%"></div>
+            <div class="bar" style="height:78%"></div>
+            <div class="bar" style="height:90%"></div>
+            <div class="bar" style="height:72%"></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><b>4.1/5</b><span>среднее</span></div>
+            <div class="stat"><b>7</b><span>отметок</span></div>
+            <div class="stat"><b>⚡3.4</b><span>энергия</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label">Игра «Блок-пазл»</div>
+          <div class="game">
+            <div class="cell"></div><div class="cell"></div><div class="cell f1"></div><div class="cell f1"></div><div class="cell"></div><div class="cell f2"></div><div class="cell f2"></div><div class="cell"></div>
+            <div class="cell"></div><div class="cell f3"></div><div class="cell f1"></div><div class="cell f1"></div><div class="cell"></div><div class="cell f2"></div><div class="cell f2"></div><div class="cell"></div>
+            <div class="cell f4"></div><div class="cell f3"></div><div class="cell f3"></div><div class="cell"></div><div class="cell f5"></div><div class="cell f5"></div><div class="cell"></div><div class="cell f2"></div>
+            <div class="cell f4"></div><div class="cell f4"></div><div class="cell"></div><div class="cell f1"></div><div class="cell f1"></div><div class="cell f5"></div><div class="cell f5"></div><div class="cell f2"></div>
+            <div class="cell"></div><div class="cell f3"></div><div class="cell f3"></div><div class="cell f1"></div><div class="cell f1"></div><div class="cell"></div><div class="cell f4"></div><div class="cell f4"></div>
+            <div class="cell f5"></div><div class="cell"></div><div class="cell"></div><div class="cell f3"></div><div class="cell"></div><div class="cell"></div><div class="cell f4"></div><div class="cell f4"></div>
+            <div class="cell f5"></div><div class="cell f5"></div><div class="cell"></div><div class="cell f2"></div><div class="cell f2"></div><div class="cell"></div><div class="cell"></div><div class="cell f1"></div>
+            <div class="cell"></div><div class="cell f5"></div><div class="cell"></div><div class="cell f2"></div><div class="cell f2"></div><div class="cell"></div><div class="cell f1"></div><div class="cell f1"></div>
+          </div>
+          <div class="piece-row">
+            <div class="mini"><i class="c1"></i><i class="c1"></i></div>
+            <div class="mini"><i class="c4"></i><i class="c4"></i><i class="c4"></i></div>
+            <div class="mini"><i class="c5"></i></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="brandline">бесплатно · <b>@forketreaper_bot</b></div>
+</body>
+</html>

@@ -16,6 +16,10 @@ const TG_API = 'https://api.telegram.org/bot';
 const MOOD_EMOJI = ['😞', '🙁', '😐', '🙂', '😄'];
 const TAGS = ['сон', 'работа', 'спорт', 'общение', 'деньги', 'здоровье'];
 const DEFAULT_TZ = 'Europe/Moscow';
+const SUPPORT_URL = 'https://boosty.to/indexcoder793';
+const BOT_SHARE_URL = 'https://t.me/forketreaper_bot';
+const BOT_SHORT_DESCRIPTION = 'Личный дневник настроения: отметки, заметки, ИИ-итоги за неделю/месяц/год и мини-игра. Бесплатно и приватно.';
+const BOT_DESCRIPTION = '🌙 Личный дневник настроения прямо в Telegram.\n\n• Отмечайте настроение, энергию, теги и заметки\n• Получайте ИИ-итоги за неделю, месяц и год\n• Смотрите историю и статистику\n• Играйте в блок-пазл\n\nНажмите «📊 Дневник» в меню, чтобы открыть приложение. Напоминания и команды — /help.\n\nДанные хранятся только в вашем хранилище; /export и /delete — полный контроль.';
 
 const PERIODS = {
   week: { days: 7, label: 'неделю' },
@@ -66,8 +70,10 @@ const BOT_COMMANDS = [
   { command: 'note', description: 'Добавить заметку' },
   { command: 'time', description: 'Время напоминания, например /time 21' },
   { command: 'tz', description: 'Часовой пояс, например /tz Europe/Moscow' },
+  { command: 'app', description: 'Открыть приложение: итоги, история, игра' },
   { command: 'export', description: 'Скачать свои данные' },
   { command: 'delete', description: 'Удалить все данные' },
+  { command: 'support', description: 'Поддержать проект на Boosty' },
   { command: 'help', description: 'Список команд' }
 ];
 
@@ -82,17 +88,35 @@ async function setupWebhook(env, overrideUrl) {
   });
   if (result?.ok) {
     await tg(env, 'setMyCommands', { commands: BOT_COMMANDS });
+    await tg(env, 'setMyShortDescription', { short_description: BOT_SHORT_DESCRIPTION });
+    await tg(env, 'setMyDescription', { description: BOT_DESCRIPTION });
     if (env.MINI_APP_URL) {
       await tg(env, 'setChatMenuButton', {
         menu_button: {
           type: 'web_app',
-          text: '📊 Итоги',
+          text: '📊 Дневник',
           web_app: { url: env.MINI_APP_URL }
         }
       });
     }
   }
   return Boolean(result?.ok);
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  });
+}
+
+/** Validates initData and ensures the caller is the single bot owner. */
+async function requireOwner(body, env) {
+  const userId = await validateInitData(body?.initData, env.BOT_TOKEN);
+  if (!userId) return { error: jsonResponse({ error: 'unauthorized' }, 401) };
+  const owner = await getOwner(env);
+  if (!owner || String(owner) !== userId) return { error: jsonResponse({ error: 'forbidden' }, 403) };
+  return { userId };
 }
 
 /** Verify Telegram WebApp initData with HMAC-SHA256. Returns the user id or null. */
@@ -264,25 +288,48 @@ async function startCheckIn(env, chatId) {
   );
 }
 
-async function saveEntry(env, chatId, state) {
-  if (!state || !state.mood) {
-    await sendMessage(env, chatId, 'Сначала выбери настроение кнопкой 1–5.');
-    return;
-  }
-  const profile = await getProfile(env, chatId);
+/** Shared persistence for check-ins from the bot and the Mini App. */
+async function storeEntry(env, chatId, data, profile) {
+  const mood = Number(data?.mood);
+  if (!Number.isFinite(mood) || mood < 1 || mood > 5) return null;
   const now = new Date();
   const local = localParts(now, profile.tz);
   const key = `entry:${chatId}:${now.toISOString().replace(/[:.]/g, '-')}`;
   const entry = {
     date: local.date,
     ts: now.toISOString(),
-    mood: Number(state.mood),
-    energy: Number(state.energy || 0),
-    tags: Array.isArray(state.tags) ? state.tags : [],
-    note: String(state.note || '').slice(0, 2000)
+    mood,
+    energy: Math.max(0, Math.min(5, Number(data.energy || 0))),
+    tags: Array.isArray(data.tags) ? data.tags.filter((tag) => TAGS.includes(tag)).slice(0, TAGS.length) : [],
+    note: String(data.note || '').trim().slice(0, 2000)
   };
   await env.MOOD_KV.put(key, JSON.stringify(entry));
+  return entry;
+}
+
+function publicEntry(entry) {
+  return {
+    date: entry.date,
+    ts: entry.ts,
+    mood: entry.mood,
+    energy: entry.energy || 0,
+    tags: entry.tags || [],
+    note: entry.note || ''
+  };
+}
+
+async function saveEntry(env, chatId, state) {
+  if (!state || !state.mood) {
+    await sendMessage(env, chatId, 'Сначала выбери настроение кнопкой 1–5.');
+    return;
+  }
+  const profile = await getProfile(env, chatId);
+  const entry = await storeEntry(env, chatId, state, profile);
   await clearState(env, chatId);
+  if (!entry) {
+    await sendMessage(env, chatId, 'Не получилось сохранить отметку. Попробуй ещё раз.');
+    return;
+  }
 
   const suffix = entry.energy ? `, энергия ${entry.energy}/5` : '';
   await sendMessage(
@@ -518,11 +565,13 @@ async function handleCommand(env, chatId, text) {
       [
         'Привет. Это личный дневник настроения.',
         '',
+        '📊 Приложение — история, ИИ-итоги и мини-игра «Блок-пазл» (кнопка «📊 Дневник» в меню)',
         '/mood — отметить настроение, энергию, теги и заметку',
         '/week /month /year — итоги и советы',
         '/time 21 — время ежедневного напоминания',
         '/tz Europe/Moscow — часовой пояс',
         '/note — добавить заметку к сегодняшней отметке',
+        '/support — поддержать проект',
         '/export — скачать свои данные',
         '/delete — удалить все данные',
         '',
@@ -532,6 +581,10 @@ async function handleCommand(env, chatId, text) {
         [
           { text: '🤖 Разрешить ИИ', callback_data: 'cyes' },
           { text: '📏 Только правила', callback_data: 'cno' }
+        ],
+        [
+          ...(env.MINI_APP_URL ? [{ text: '📊 Открыть дневник', web_app: { url: env.MINI_APP_URL } }] : []),
+          { text: '💜 Поддержать', url: SUPPORT_URL }
         ]
       ])
     );
@@ -539,7 +592,31 @@ async function handleCommand(env, chatId, text) {
   }
 
   if (command === '/help') {
-    await sendMessage(env, chatId, '/mood\n/week\n/month\n/year\n/note\n/time 21\n/tz Europe/Moscow\n/export\n/delete');
+    await sendMessage(env, chatId, '/mood\n/week\n/month\n/year\n/app\n/note\n/time 21\n/tz Europe/Moscow\n/support\n/export\n/delete');
+    return;
+  }
+
+  if (command === '/support') {
+    await sendMessage(
+      env,
+      chatId,
+      'Бот бесплатный, без рекламы и подписок. Если он помогает, можно поддержать автора на Boosty — любая сумма помогает развитию. 💜\n\n' + SUPPORT_URL,
+      inline([[{ text: '💜 Поддержать на Boosty', url: SUPPORT_URL }]])
+    );
+    return;
+  }
+
+  if (command === '/app') {
+    if (!env.MINI_APP_URL) {
+      await sendMessage(env, chatId, 'Приложение пока не настроено.');
+      return;
+    }
+    await sendMessage(
+      env,
+      chatId,
+      '📊 Дневник настроения: отметки, история, ИИ-итоги и мини-игра.\nОткройте кнопкой ниже или через меню «📊 Дневник».',
+      inline([[{ text: '📊 Открыть дневник', web_app: { url: env.MINI_APP_URL } }]])
+    );
     return;
   }
 
@@ -716,7 +793,7 @@ export default {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }
       });
     }
-    if (url.pathname === '/api/report') {
+    if (url.pathname.startsWith('/api/')) {
       if (request.method !== 'POST') return new Response('Method not allowed', { status: 405 });
       let body;
       try {
@@ -724,25 +801,80 @@ export default {
       } catch {
         return new Response('Bad JSON', { status: 400 });
       }
-      const userId = await validateInitData(body.initData, env.BOT_TOKEN);
-      if (!userId) return new Response('Invalid Telegram data', { status: 401 });
-      const owner = await getOwner(env);
-      if (!owner || String(owner) !== userId) return new Response('Forbidden', { status: 403 });
+      const auth = await requireOwner(body, env);
+      if (auth.error) return auth.error;
+      const userId = auth.userId;
 
-      const period = ['week', 'month', 'year'].includes(body.period) ? body.period : 'week';
-      const data = await buildReportData(env, userId, period, await getProfile(env, userId));
-      if (!data) return new Response(JSON.stringify({ stats: null }), { headers: { 'content-type': 'application/json' } });
+      if (url.pathname === '/api/entries') {
+        const period = ['week', 'month', 'year'].includes(body.period) ? body.period : 'week';
+        const profile = await getProfile(env, userId);
+        const today = localParts(new Date(), profile.tz).date;
+        const cutoff = shiftDate(today, -(PERIODS[period].days - 1));
+        const entries = (await listEntries(env, userId))
+          .filter((entry) => entry.date && entry.date >= cutoff)
+          .map(publicEntry)
+          .reverse()
+          .slice(0, 365);
+        return jsonResponse({
+          today,
+          profile: {
+            consentAi: Boolean(profile.consentAi),
+            reminderHour: profile.reminderHour,
+            tz: profile.tz
+          },
+          entries
+        });
+      }
 
-      return new Response(JSON.stringify({
-        stats: {
-          count: data.stats.count,
-          avgMood: data.stats.avgMood,
-          avgEnergy: data.stats.avgEnergy,
-          lowDays: data.stats.lowDays
-        },
-        usedAi: data.usedAi,
-        report: data.report
-      }), { headers: { 'content-type': 'application/json' } });
+      if (url.pathname === '/api/entry') {
+        const profile = await getProfile(env, userId);
+        const entry = await storeEntry(env, userId, body, profile);
+        if (!entry) return jsonResponse({ error: 'bad_mood' }, 400);
+        return jsonResponse({ ok: true, entry: publicEntry(entry) });
+      }
+
+      if (url.pathname === '/api/profile') {
+        const profile = await getProfile(env, userId);
+        if (typeof body.consentAi === 'boolean') profile.consentAi = body.consentAi;
+        if (Number.isInteger(body.reminderHour) && body.reminderHour >= 0 && body.reminderHour <= 23) {
+          profile.reminderHour = body.reminderHour;
+        }
+        if (typeof body.tz === 'string' && body.tz) {
+          try {
+            new Intl.DateTimeFormat('en-CA', { timeZone: body.tz }).format(new Date());
+            profile.tz = body.tz;
+          } catch {
+            return jsonResponse({ error: 'bad_tz' }, 400);
+          }
+        }
+        await saveProfile(env, userId, profile);
+        return jsonResponse({
+          ok: true,
+          profile: {
+            consentAi: Boolean(profile.consentAi),
+            reminderHour: profile.reminderHour,
+            tz: profile.tz
+          }
+        });
+      }
+
+      if (url.pathname === '/api/report') {
+        const period = ['week', 'month', 'year'].includes(body.period) ? body.period : 'week';
+        const data = await buildReportData(env, userId, period, await getProfile(env, userId));
+        if (!data) return jsonResponse({ stats: null });
+        return jsonResponse({
+          stats: {
+            count: data.stats.count,
+            avgMood: data.stats.avgMood,
+            avgEnergy: data.stats.avgEnergy,
+            lowDays: data.stats.lowDays
+          },
+          usedAi: data.usedAi,
+          report: data.report
+        });
+      }
+
+      return jsonResponse({ error: 'not_found' }, 404);
     }
     if (url.pathname === '/setup') {
       if (!env.BOT_SECRET_TOKEN || request.headers.get('x-setup-token') !== env.BOT_SECRET_TOKEN) {

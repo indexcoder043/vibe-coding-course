@@ -14,6 +14,7 @@ const translations = {
     "nav.lessons": "Lessons",
     "nav.prompts": "Prompts",
     "nav.practice": "Practice",
+    "nav.moodbot": "Mood bot",
     "nav.support": "Support",
     "theme.toLight": "Switch to light theme",
     "theme.toDark": "Switch to dark theme",
@@ -151,6 +152,7 @@ const translations = {
     "footer.linksLabel": "On this page",
     "footer.projectLabel": "Project",
     "footer.github": "GitHub repository",
+    "footer.moodbot": "Free Telegram mood bot",
     "footer.license": "Open source (MIT License)",
     "footer.made": "Built with good vibes."
   },
@@ -160,6 +162,7 @@ const translations = {
     "nav.lessons": "Уроки",
     "nav.prompts": "Промпты",
     "nav.practice": "Практика",
+    "nav.moodbot": "Бот настроения",
     "nav.support": "Поддержать",
     "theme.toLight": "Переключить на светлую тему",
     "theme.toDark": "Переключить на тёмную тему",
@@ -297,6 +300,7 @@ const translations = {
     "footer.linksLabel": "На этой странице",
     "footer.projectLabel": "Проект",
     "footer.github": "Репозиторий на GitHub",
+    "footer.moodbot": "Бесплатный бот настроения",
     "footer.license": "Открытый исходный код (MIT License)",
     "footer.made": "Сделано с хорошим вайбом."
   }

@@ -5,23 +5,46 @@
 ## Уже запущено
 
 - Бот: [@forketreaper_bot](https://t.me/forketreaper_bot)
+- Лендинг: https://indexcoder043.github.io/vibe-coding-course/mood-bot.html
 - Worker: `https://vibe-mood-bot.vibe-mood-bot.workers.dev`
-- Mini App с AI-отчётами: `https://vibe-mood-bot.vibe-mood-bot.workers.dev/app` — открывается кнопкой **«📊 Итоги»** в меню бота.
-- Вебхук зарегистрирован, `pending_update_count = 0`, ошибок нет.
+- Mini App: `https://vibe-mood-bot.vibe-mood-bot.workers.dev/app` — открывается кнопкой **«📊 Дневник»** в меню бота.
+- Вебхук зарегистрирован, выполнены `setMyCommands`, `setMyShortDescription`, `setMyDescription`, `setChatMenuButton` (`web_app`).
 - Первым, кто напишет боту `/start`, становится единственным владельцем.
 
-## Mini App (AI-отчёты)
+## Mini App (5 экранов + игра)
 
-- Открывается в Telegram по кнопке меню **📊 Итоги** (`setChatMenuButton` типа `web_app`).
-- Внутри: выбор периода «Неделя / Месяц / Год», краткая статистика и кнопка **«✨ Сделать AI-разбор»**.
-- Авторизация: Telegram передаёт `initData`, Worker проверяет HMAC-SHA256 с `BOT_TOKEN` и сверяет `user.id` с владельцем из KV. Чужие и невалидные запросы получают `401/403`.
-- Отчёт считает тот же код, что и команды `/week`, `/month`, `/year`; при выключенном согласии на ИИ работает разбор по правилам.
-- Файл интерфейса: `src/miniapp.html` (инлайновые CSS/JS, без сборки). Endpoint отчёта: `POST /api/report` с телом `{ initData, period }`.
-- Чтобы переустановить кнопку меню после смены URL: вызовите `/setup` с заголовком `x-setup-token`.
+Одно SPA-приложение (`src/miniapp.html`) с нижней панелью вкладок:
+
+1. **Сегодня** — отметка настроения 1–5, энергия 1–5, теги, заметка; сохранение через `POST /api/entry`.
+2. **История** — список отметок за неделю / месяц / год (`POST /api/entries`).
+3. **Отчёты** — статистика + ИИ-разбор (`POST /api/report`), переключатель согласия на ИИ (`POST /api/profile`).
+4. **Игра** — «Блок-пазл» в стиле Block Blast: поле 8×8, 3 случайные фигуры, выбор нажатием и перетаскивание, очистка заполненных строк и столбцов, счёт и рекорд в `localStorage` (`moodGameBest`), кнопка «Заново». Работает **офлайн**, без бэкенда — можно открыть даже вне Telegram.
+5. **Поддержать** — кнопки **Boosty** (`https://boosty.to/indexcoder793`) и «Поделиться ботом», блок о приватности.
+
+Технические детали:
+
+- Авторизация: Telegram передаёт `initData`, Worker проверяет HMAC-SHA256 с `BOT_TOKEN` и сверяет `user.id` с владельцем из KV (`requireOwner`). Чужие/невалидные запросы получают `401/403`.
+- Все API-методы — `POST` с JSON-телом `{ initData, ... }`:
+  - `/api/entries` `{ period }` → `{ today, profile: { consentAi, reminderHour, tz }, entries }`
+  - `/api/entry` `{ mood, energy, tags, note }` — сохранить/обновить отметку за сегодня
+  - `/api/report` `{ period }` → `{ stats, usedAi, report }`
+  - `/api/profile` `{ consentAi?, reminderHour?, tz? }` → `{ profile }`
+- AI-разбор доступен только владельцу и только при включённом `consentAi`; без согласия отчёт считается по правилам.
+- Кнопки `/support` и `/app` в боте, кнопка Boosty в `/start` и в `/help`.
+- Тема Mini App следует `colorScheme` Telegram (тёмная/светлая фиолетовая палитра).
+- Чтобы переустановить меню/описания после смены URL или текстов: вызовите `/setup` с заголовком `x-setup-token`.
+
+## Промо-материалы
+
+- Исходники обложки и макета-скриншота: `promo/cover.html` (1200×630) и `promo/screenshot.html` (1080×1350).
+- Готовые файлы: `assets/mood-bot-og.png`, `assets/mood-bot-screenshot.png`.
+- Тексты постов для Telegram/VK/Boosty и чек-лист BotFather: `promo/PROMO.md`.
 
 ## Что умеет
 
 - `/mood` — кнопки настроения 1–5, энергии 1–5, теги (`сон`, `работа`, `спорт`, `общение`, `деньги`, `здоровье`) и поле для заметки.
+- `/app` — открыть Mini App (кнопка меню **«📊 Дневник»**).
+- `/support` — поддержать проект на Boosty (`https://boosty.to/indexcoder793`).
 - `/week`, `/month`, `/year` — итоги: средние оценки, лучший/худший день, частые темы и 3 конкретных действия.
 - `/note` — добавить заметку к отметке за сегодня.
 - `/time 21`, `/tz Europe/Moscow` — время напоминания и часовой пояс.
@@ -139,8 +162,10 @@ npx wrangler tail
 
 ```text
 telegram-mood-bot/
-├── src/index.js   # весь бот: вебхук, команды, KV, ИИ, cron
-├── wrangler.toml  # конфигурация Workers, KV, AI и cron
+├── src/index.js       # весь бот: вебхук, команды, KV, ИИ, cron, API Mini App
+├── src/miniapp.html   # SPA на 5 вкладок + мини-игра «Блок-пазл»
+├── promo/             # исходники обложки/скриншота и тексты постов
+├── wrangler.toml      # конфигурация Workers, KV, AI и cron
 ├── package.json
 └── README.md
 ```
