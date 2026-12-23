@@ -14,7 +14,7 @@
 
 1. [@BotFather](https://t.me/BotFather) → `/setuserpic` → `@forketreaper_bot` → загрузить квадратный аватар (например, вырезать `🌙`-блок из обложки или сделать PNG 512×512 в фиолетовой гамме).
 2. `/setdescription` → `@forketreaper_bot` → RU-описание (если `/setup` ещё не перезаписал):
-   «Бесплатный личный дневник настроения: отметки за 10 секунд, заметки, история, ИИ-итоги за неделю/месяц/год и мини-игра «Блок-пазл». Без рекламы. Команды: /mood /week /month /year /app /support».
+   «Бесплатный личный дневник настроения: отметки за 10 секунд, заметки, история, ИИ-итоги за неделю/месяц/год и мини-игра «Блок-пазл». Без рекламы. Команды: /mood /week /month /year /app /support /donate /partner».
 3. `/setabouttext` → короткое описание (до 120 символов): «Дневник настроения с ИИ-итогами и мини-игрой. /mood /app».
 4. `/setcommands` — уже выполняется воркером, но можно проверить.
 5. `/setmenubutton` — уже `web_app` с текстом «📊 Дневник».
@@ -37,7 +37,8 @@
 
 Запустить: @forketreaper_bot → /start → кнопка «📊 Дневник»
 Лендинг: https://indexcoder043.github.io/vibe-coding-course/mood-bot.html
-Поддержать проект: https://boosty.to/indexcoder793
+Поддержать звёздами: /donate в боте · Boosty: https://boosty.to/indexcoder793
+Партнёрская программа (20% ⭐): /partner в боте
 ```
 
 Прикрепить: `assets/mood-bot-screenshot.png` (или обложку `assets/mood-bot-og.png`).

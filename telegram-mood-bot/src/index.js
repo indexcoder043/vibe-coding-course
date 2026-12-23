@@ -17,9 +17,15 @@ const MOOD_EMOJI = ['😞', '🙁', '😐', '🙂', '😄'];
 const TAGS = ['сон', 'работа', 'спорт', 'общение', 'деньги', 'здоровье'];
 const DEFAULT_TZ = 'Europe/Moscow';
 const SUPPORT_URL = 'https://boosty.to/indexcoder793';
+const LANDING_URL = 'https://indexcoder043.github.io/vibe-coding-course/mood-bot.html';
 const BOT_SHARE_URL = 'https://t.me/forketreaper_bot';
-const BOT_SHORT_DESCRIPTION = 'Личный дневник настроения: отметки, заметки, ИИ-итоги за неделю/месяц/год и мини-игра. Бесплатно и приватно.';
-const BOT_DESCRIPTION = '🌙 Личный дневник настроения прямо в Telegram.\n\n• Отмечайте настроение, энергию, теги и заметки\n• Получайте ИИ-итоги за неделю, месяц и год\n• Смотрите историю и статистику\n• Играйте в блок-пазл\n\nНажмите «📊 Дневник» в меню, чтобы открыть приложение. Напоминания и команды — /help.\n\nДанные хранятся только в вашем хранилище; /export и /delete — полный контроль.';
+const STAR_AMOUNTS = [15, 50, 100, 250, 500];
+const PARTNER_RATE = 0.2;
+const PARTNER_CODE_RE = /^[a-z0-9]{4,16}$/;
+const PARTNER_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+const BOT_SHORT_DESCRIPTION = 'Личный дневник настроения: отметки, заметки, ИИ-итоги за неделю/месяц/год, мини-игры. Бесплатно и приватно; поддержать можно звёздами Telegram.';
+const BOT_DESCRIPTION = '🌙 Личный дневник настроения прямо в Telegram.\n\n• Отмечайте настроение, энергию, теги и заметки\n• Получайте ИИ-итоги за неделю, месяц и год\n• Смотрите историю и статистику\n• Играйте в блок-пазл, дышите 4–7–8 и лопайте пузырьки\n• Поддержите проект звёздами Telegram или на Boosty\n\nНажмите «📊 Дневник» в меню, чтобы открыть приложение. Команды — /help.\n\nДанные хранятся только в вашем хранилище; /export и /delete — полный контроль.';
+const GUEST_TEXT = 'Это личный дневник настроения — доступ к дневнику есть только у владельца. Но ты можешь поддержать проект звёздами Telegram или на Boosty и участвовать в партнёрской программе.';
 
 const PERIODS = {
   week: { days: 7, label: 'неделю' },
@@ -70,10 +76,12 @@ const BOT_COMMANDS = [
   { command: 'note', description: 'Добавить заметку' },
   { command: 'time', description: 'Время напоминания, например /time 21' },
   { command: 'tz', description: 'Часовой пояс, например /tz Europe/Moscow' },
-  { command: 'app', description: 'Открыть приложение: итоги, история, игра' },
+  { command: 'app', description: 'Открыть приложение: итоги, история, игры' },
   { command: 'export', description: 'Скачать свои данные' },
   { command: 'delete', description: 'Удалить все данные' },
-  { command: 'support', description: 'Поддержать проект на Boosty' },
+  { command: 'support', description: 'Поддержать проект (Boosty и звёзды)' },
+  { command: 'donate', description: 'Пожертвовать звёзды Telegram' },
+  { command: 'partner', description: 'Партнёрская программа и ссылка' },
   { command: 'help', description: 'Список команд' }
 ];
 
@@ -84,7 +92,7 @@ async function setupWebhook(env, overrideUrl) {
   const result = await tg(env, 'setWebhook', {
     url: target,
     secret_token: env.BOT_SECRET_TOKEN,
-    allowed_updates: ['message', 'callback_query']
+    allowed_updates: ['message', 'callback_query', 'pre_checkout_query']
   });
   if (result?.ok) {
     await tg(env, 'setMyCommands', { commands: BOT_COMMANDS });
@@ -275,6 +283,274 @@ async function latestEntry(env, chatId, date) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Telegram Stars donations & partner program                                 */
+/* -------------------------------------------------------------------------- */
+
+function workerOrigin(env) {
+  try {
+    return new URL(env.MINI_APP_URL || env.WEBHOOK_URL || `https://${new URL(LANDING_URL).host}`).origin;
+  } catch {
+    return 'https://vibe-mood-bot.vibe-mood-bot.workers.dev';
+  }
+}
+
+function partnerLink(env, code) {
+  return `${workerOrigin(env)}/r/${code}`;
+}
+
+async function getStarTotals(env) {
+  return (await env.MOOD_KV.get('support:stars', 'json')) || { total: 0, count: 0, lastAt: null };
+}
+
+async function newPartnerCode(env) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    let code = '';
+    for (const byte of bytes) code += PARTNER_ALPHABET[byte % PARTNER_ALPHABET.length];
+    if (!(await env.MOOD_KV.get(`partner:${code}`))) return code;
+  }
+  return null;
+}
+
+async function savePartner(env, partner) {
+  await env.MOOD_KV.put(`partner:${partner.code}`, JSON.stringify(partner));
+}
+
+async function getOrCreatePartner(env, userId) {
+  const id = String(userId);
+  const existingCode = await env.MOOD_KV.get(`partnerCode:${id}`);
+  if (existingCode) {
+    const existing = await env.MOOD_KV.get(`partner:${existingCode}`, 'json');
+    if (existing) return existing;
+  }
+  const code = await newPartnerCode(env);
+  if (!code) return null;
+  const partner = {
+    code,
+    userId: id,
+    clicks: 0,
+    starts: 0,
+    donations: 0,
+    stars: 0,
+    earned: 0,
+    createdAt: new Date().toISOString()
+  };
+  await savePartner(env, partner);
+  await env.MOOD_KV.put(`partnerCode:${id}`, code);
+  return partner;
+}
+
+/** Attributes a new user to the partner whose start link (`ref_<code>`) brought them. */
+async function attributeReferral(env, userId, rawCode) {
+  const code = String(rawCode || '').toLowerCase();
+  if (!PARTNER_CODE_RE.test(code)) return null;
+  const partner = await env.MOOD_KV.get(`partner:${code}`, 'json');
+  if (!partner) return null;
+  if (String(partner.userId) === String(userId)) return null;
+  const existing = await env.MOOD_KV.get(`ref:${userId}`);
+  if (existing) return null;
+  await env.MOOD_KV.put(`ref:${userId}`, code);
+  partner.starts = (partner.starts || 0) + 1;
+  await savePartner(env, partner);
+  return partner;
+}
+
+function invoicePayload(chatId, amount) {
+  return `donate:${chatId}:${amount}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function starsInvoiceFields(amount, payload) {
+  return {
+    title: 'Поддержка «Дневник настроения»',
+    description: `Добровольное пожертвование ${amount} ⭐ на развитие бота и приложения. Спасибо!`,
+    payload,
+    provider_token: '',
+    currency: 'XTR',
+    prices: [{ label: `Поддержка · ${amount} ⭐`, amount }]
+  };
+}
+
+async function sendSupportMenu(env, chatId) {
+  const rates = Math.round(PARTNER_RATE * 100);
+  const text = [
+    '💜 Поддержать проект',
+    '',
+    'Бот бесплатный, без рекламы и подписок. Поддержать автора можно звёздами Telegram или на Boosty — любая сумма помогает развитию проекта.',
+    '',
+    '⭐ Звёзды — внутренняя валюта Telegram. Выбери сумму ниже, и бот пришлёт счёт на оплату.',
+    '',
+    `🤝 Партнёрская программа — ${rates}% от звёздных пожертвований приглашённых.`
+  ].join('\n');
+  const keyboard = inline([
+    STAR_AMOUNTS.slice(0, 3).map((amount) => ({ text: `⭐ ${amount}`, callback_data: `donate:${amount}` })),
+    [
+      ...STAR_AMOUNTS.slice(3).map((amount) => ({ text: `⭐ ${amount}`, callback_data: `donate:${amount}` })),
+      { text: '💜 Boosty', url: SUPPORT_URL }
+    ],
+    [{ text: '🤝 Партнёрская программа', callback_data: 'partner' }]
+  ]);
+  await sendMessage(env, chatId, text, keyboard);
+}
+
+async function sendStarsInvoice(env, chatId, rawAmount) {
+  const amount = Number(rawAmount);
+  if (!STAR_AMOUNTS.includes(amount)) return false;
+  const result = await tg(env, 'sendInvoice', {
+    chat_id: chatId,
+    ...starsInvoiceFields(amount, invoicePayload(chatId, amount)),
+    reply_markup: inline([[{ text: `⭐ Оплатить ${amount} ⭐`, pay: true }]])
+  });
+  if (!result?.ok) {
+    await sendMessage(env, chatId, 'Не получилось выставить счёт. Попробуй ещё раз или используй Boosty.');
+    return false;
+  }
+  return true;
+}
+
+async function createStarsInvoiceLink(env, chatId, amount) {
+  const result = await tg(env, 'createInvoiceLink', starsInvoiceFields(amount, invoicePayload(chatId, amount)));
+  return result?.ok ? result.result : null;
+}
+
+function partnerSummary(env, partner) {
+  return {
+    code: partner.code,
+    link: partnerLink(env, partner.code),
+    botLink: `${BOT_SHARE_URL}?start=ref_${partner.code}`,
+    clicks: partner.clicks || 0,
+    starts: partner.starts || 0,
+    donations: partner.donations || 0,
+    stars: partner.stars || 0,
+    earned: partner.earned || 0,
+    rate: PARTNER_RATE
+  };
+}
+
+async function sendPartnerInfo(env, chatId) {
+  const partner = await getOrCreatePartner(env, chatId);
+  if (!partner) {
+    await sendMessage(env, chatId, 'Не получилось создать партнёрскую ссылку. Попробуй позже.');
+    return;
+  }
+  const info = partnerSummary(env, partner);
+  const rates = Math.round(PARTNER_RATE * 100);
+  const text = [
+    '🤝 Партнёрская программа',
+    '',
+    `Приглашай друзей по своей ссылке и получай ${rates}% от звёздных пожертвований приглашённых.`,
+    '',
+    `Твоя ссылка:\n${info.link}`,
+    `Прямая ссылка на бота:\n${info.botLink}`,
+    '',
+    `Переходов: ${info.clicks}`,
+    `Пришло людей: ${info.starts}`,
+    `Донатов: ${info.donations}`,
+    `Звёзд привлечено: ${info.stars} ⭐`,
+    `Вознаграждение: ${info.earned} ⭐`
+  ].join('\n');
+  const share = 'https://t.me/share/url?url=' + encodeURIComponent(info.link) + '&text=' +
+    encodeURIComponent('Личный дневник настроения с ИИ-итогами и мини-игрой');
+  await sendMessage(env, chatId, text, inline([
+    [{ text: '📤 Поделиться ссылкой', url: share }],
+    [
+      { text: '⭐ Поддержать звёздами', callback_data: 'donate' },
+      { text: '💜 Boosty', url: SUPPORT_URL }
+    ]
+  ]));
+}
+
+async function handlePreCheckout(env, query) {
+  const payload = String(query?.invoice_payload || '');
+  const amount = Number(query?.total_amount);
+  const valid = query?.currency === 'XTR' && payload.startsWith('donate:') &&
+    Number.isFinite(amount) && amount >= 1 && amount <= 100000;
+  await tg(env, 'answerPreCheckoutQuery', valid
+    ? { pre_checkout_query_id: query.id, ok: true }
+    : { pre_checkout_query_id: query.id, ok: false, error_message: 'Счёт устарел. Открой меню поддержки заново — /donate.' });
+}
+
+async function handleSuccessfulPayment(env, message) {
+  const chatId = message.chat.id;
+  const payment = message.successful_payment || {};
+  const stars = Math.max(0, Number(payment.total_amount) || 0);
+  if (!stars) return;
+  const now = new Date().toISOString();
+  const chargeId = String(payment.telegram_payment_charge_id || payment.provider_payment_charge_id || Date.now())
+    .replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  await env.MOOD_KV.put(`donation:${now}:${chargeId}`, JSON.stringify({
+    userId: String(chatId),
+    stars,
+    currency: payment.currency || 'XTR',
+    payload: payment.invoice_payload || '',
+    chargeId,
+    at: now
+  }));
+
+  const support = await getStarTotals(env);
+  support.total = (support.total || 0) + stars;
+  support.count = (support.count || 0) + 1;
+  support.lastAt = now;
+  await env.MOOD_KV.put('support:stars', JSON.stringify(support));
+
+  const owner = await getOwner(env);
+  let refCode = null;
+  let refPartner = null;
+  let commission = 0;
+  try {
+    refCode = await env.MOOD_KV.get(`ref:${chatId}`);
+  } catch (error) {
+    console.error('Referral lookup failed:', error);
+  }
+  if (refCode) {
+    refPartner = await env.MOOD_KV.get(`partner:${refCode}`, 'json');
+    if (refPartner && String(refPartner.userId) !== String(chatId)) {
+      commission = Math.floor(stars * PARTNER_RATE);
+      refPartner.donations = (refPartner.donations || 0) + 1;
+      refPartner.stars = (refPartner.stars || 0) + stars;
+      refPartner.earned = (refPartner.earned || 0) + commission;
+      await savePartner(env, refPartner);
+    } else {
+      refPartner = null;
+    }
+  }
+
+  const payerIsOwner = owner && String(owner) === String(chatId);
+  if (payerIsOwner) {
+    await sendMessage(
+      env,
+      chatId,
+      `Спасибо за поддержку! ⭐ ${stars} звёзд зачислены. 💜\n\nВсего поддержано: ${support.total} ⭐ (${support.count}).`
+    );
+    return;
+  }
+
+  await sendMessage(
+    env,
+    chatId,
+    `Спасибо! ⭐ ${stars} звёзд получены — это очень помогает проекту. 💜\n\nЕсли хочешь, расскажи о боте друзьям: /partner`
+  );
+  if (owner) {
+    await sendMessage(
+      env,
+      owner,
+      [
+        '💜 Новый донат звёздами',
+        `От: ${message.from?.username ? '@' + message.from.username : (message.from?.first_name || 'пользователь')} (${chatId})`,
+        `Сумма: ${stars} ⭐`,
+        refPartner ? `Партнёр: ${refPartner.code} · вознаграждение ${commission} ⭐` : 'Без партнёра'
+      ].join('\n')
+    );
+  }
+  if (refPartner && (!owner || String(refPartner.userId) !== String(owner))) {
+    await sendMessage(
+      env,
+      refPartner.userId,
+      `🎉 По твоей партнёрской ссылке донат ${stars} ⭐. Вознаграждение: +${commission} ⭐ (баланс ${refPartner.earned} ⭐).`
+    );
+  }
+}
+
+/* -------------------------------------------------------------------------- */
 /* Check-in flow                                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -344,6 +620,26 @@ async function handleCallback(env, callback) {
   const chatId = callback.message.chat.id;
   const data = callback.data || '';
   await tg(env, 'answerCallbackQuery', { callback_query_id: callback.id });
+
+  // Public support / partner actions (available to owner and guests)
+  const isPublicAction = data === 'donate' || data === 'partner' || data.startsWith('donate:');
+  if (isPublicAction) {
+    if (data === 'donate') {
+      await sendSupportMenu(env, chatId);
+      return;
+    }
+    if (data === 'partner') {
+      await sendPartnerInfo(env, chatId);
+      return;
+    }
+    const donateMatch = data.match(/^donate:(\d+)$/);
+    if (donateMatch) {
+      await sendStarsInvoice(env, chatId, Number(donateMatch[1]));
+      return;
+    }
+  }
+  const owner = await getOwner(env);
+  if (owner && String(owner) !== String(chatId)) return;
 
   // Consent for AI analysis
   if (data === 'cyes' || data === 'cno') {
@@ -565,13 +861,15 @@ async function handleCommand(env, chatId, text) {
       [
         'Привет. Это личный дневник настроения.',
         '',
-        '📊 Приложение — история, ИИ-итоги и мини-игра «Блок-пазл» (кнопка «📊 Дневник» в меню)',
+        '📊 Приложение — история, ИИ-итоги, игры и поддержка (кнопка «📊 Дневник» в меню)',
         '/mood — отметить настроение, энергию, теги и заметку',
         '/week /month /year — итоги и советы',
         '/time 21 — время ежедневного напоминания',
         '/tz Europe/Moscow — часовой пояс',
         '/note — добавить заметку к сегодняшней отметке',
-        '/support — поддержать проект',
+        '/support — поддержать проект (Boosty и звёзды)',
+        '/donate — пожертвовать звёзды Telegram',
+        '/partner — партнёрская программа',
         '/export — скачать свои данные',
         '/delete — удалить все данные',
         '',
@@ -584,7 +882,11 @@ async function handleCommand(env, chatId, text) {
         ],
         [
           ...(env.MINI_APP_URL ? [{ text: '📊 Открыть дневник', web_app: { url: env.MINI_APP_URL } }] : []),
-          { text: '💜 Поддержать', url: SUPPORT_URL }
+          { text: '⭐ Поддержать звёздами', callback_data: 'donate' }
+        ],
+        [
+          { text: '💜 Boosty', url: SUPPORT_URL },
+          { text: '🤝 Партнёрская программа', callback_data: 'partner' }
         ]
       ])
     );
@@ -592,17 +894,17 @@ async function handleCommand(env, chatId, text) {
   }
 
   if (command === '/help') {
-    await sendMessage(env, chatId, '/mood\n/week\n/month\n/year\n/app\n/note\n/time 21\n/tz Europe/Moscow\n/support\n/export\n/delete');
+    await sendMessage(env, chatId, '/mood\n/week\n/month\n/year\n/app\n/note\n/time 21\n/tz Europe/Moscow\n/support\n/donate\n/partner\n/export\n/delete');
     return;
   }
 
-  if (command === '/support') {
-    await sendMessage(
-      env,
-      chatId,
-      'Бот бесплатный, без рекламы и подписок. Если он помогает, можно поддержать автора на Boosty — любая сумма помогает развитию. 💜\n\n' + SUPPORT_URL,
-      inline([[{ text: '💜 Поддержать на Boosty', url: SUPPORT_URL }]])
-    );
+  if (command === '/support' || command === '/donate') {
+    await sendSupportMenu(env, chatId);
+    return;
+  }
+
+  if (command === '/partner') {
+    await sendPartnerInfo(env, chatId);
     return;
   }
 
@@ -715,7 +1017,45 @@ async function handleCommand(env, chatId, text) {
 /* Update routing                                                             */
 /* -------------------------------------------------------------------------- */
 
+async function handleGuest(env, chatId, text) {
+  const parts = text.split(/\s+/);
+  const command = (parts[0] || '').split('@')[0].toLowerCase();
+  const payload = parts[1] || '';
+  const guestButtons = inline([
+    [{ text: '⭐ Поддержать звёздами', callback_data: 'donate' }],
+    [
+      { text: '💜 Boosty', url: SUPPORT_URL },
+      { text: '🤝 Партнёрская программа', callback_data: 'partner' }
+    ]
+  ]);
+
+  if (command === '/start') {
+    let partner = null;
+    if (payload.startsWith('ref_')) partner = await attributeReferral(env, chatId, payload.slice(4));
+    const hello = partner ? 'Привет! Спасибо, что пришёл по ссылке партнёра.' : 'Привет!';
+    await sendMessage(env, chatId, `${hello}\n\n${GUEST_TEXT}`, guestButtons);
+    return;
+  }
+  if (command === '/support' || command === '/donate') {
+    await sendSupportMenu(env, chatId);
+    return;
+  }
+  if (command === '/partner') {
+    await sendPartnerInfo(env, chatId);
+    return;
+  }
+  if (command === '/help') {
+    await sendMessage(env, chatId, `${GUEST_TEXT}\n\n/support — Boosty и звёзды\n/donate — звёзды Telegram\n/partner — партнёрская программа`, guestButtons);
+    return;
+  }
+  await sendMessage(env, chatId, `${GUEST_TEXT}\n\n/support — поддержать проект\n/partner — партнёрская программа`, guestButtons);
+}
+
 async function handleUpdate(env, update) {
+  if (update.pre_checkout_query) {
+    await handlePreCheckout(env, update.pre_checkout_query);
+    return;
+  }
   if (update.callback_query) {
     await handleCallback(env, update.callback_query);
     return;
@@ -724,6 +1064,16 @@ async function handleUpdate(env, update) {
   if (!message) return;
   const chatId = message.chat.id;
 
+  if (message.successful_payment) {
+    await handleSuccessfulPayment(env, message);
+    return;
+  }
+
+  const existingOwner = await getOwner(env);
+  if (existingOwner && String(existingOwner) !== String(chatId)) {
+    await handleGuest(env, chatId, String(message.text || '').trim());
+    return;
+  }
   if (!(await ensureOwner(env, chatId))) {
     await sendMessage(env, chatId, 'Это личный дневник одного человека. У него пока нет доступа для других.');
     return;
@@ -791,6 +1141,24 @@ export default {
     if (url.pathname === '/app') {
       return new Response(miniappHtml, {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }
+      });
+    }
+    if (url.pathname.startsWith('/r/')) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return new Response('Method not allowed', { status: 405 });
+      }
+      const code = url.pathname.slice(3).replace(/\/+$/, '').toLowerCase();
+      const partner = PARTNER_CODE_RE.test(code) ? await env.MOOD_KV.get(`partner:${code}`, 'json') : null;
+      if (partner) {
+        partner.clicks = (partner.clicks || 0) + 1;
+        await savePartner(env, partner);
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: partner ? `${LANDING_URL}?ref=${code}` : LANDING_URL,
+          'cache-control': 'no-store'
+        }
       });
     }
     if (url.pathname.startsWith('/api/')) {
@@ -874,6 +1242,26 @@ export default {
         });
       }
 
+      if (url.pathname === '/api/support') {
+        const [support, partner] = await Promise.all([
+          getStarTotals(env),
+          getOrCreatePartner(env, userId)
+        ]);
+        return jsonResponse({
+          stars: { total: support.total || 0, count: support.count || 0, lastAt: support.lastAt || null },
+          partner: partner ? partnerSummary(env, partner) : null,
+          amounts: STAR_AMOUNTS
+        });
+      }
+
+      if (url.pathname === '/api/donate') {
+        const amount = Number(body.amount);
+        if (!STAR_AMOUNTS.includes(amount)) return jsonResponse({ error: 'bad_amount' }, 400);
+        const invoiceLink = await createStarsInvoiceLink(env, userId, amount);
+        if (!invoiceLink) return jsonResponse({ error: 'invoice_failed' }, 502);
+        return jsonResponse({ ok: true, invoiceLink, amount });
+      }
+
       return jsonResponse({ error: 'not_found' }, 404);
     }
     if (url.pathname === '/setup') {
@@ -891,6 +1279,7 @@ export default {
         lastError: info?.result?.last_error_message || null,
         bot: me?.result?.username || null,
         menuButton: menu?.result?.type || null,
+        allowedUpdates: info?.result?.allowed_updates || [],
         appUrl: env.MINI_APP_URL,
         hasCustomServer: info?.result?.has_custom_certificate
       }), {

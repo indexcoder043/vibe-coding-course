@@ -352,8 +352,61 @@
     .support-title { margin: 0 0 8px; font-size: 19px; letter-spacing: -.02em; }
     .support-text { margin: 0 0 14px; color: var(--muted); font-size: 14px; line-height: 1.6; }
     .support-text b { color: var(--text); }
-    .support-actions { display: grid; gap: 9px; }
     .fineprint { color: var(--muted); font-size: 12px; line-height: 1.55; margin: 0; }
+
+    .stars-card { position: relative; overflow: hidden; }
+    .stars-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; margin: 4px 0 11px; }
+    .star-amount {
+      appearance: none; cursor: pointer; color: var(--text);
+      border: 1px solid rgba(251, 191, 36, .38); border-radius: 14px;
+      background: linear-gradient(160deg, rgba(251, 191, 36, .18), rgba(217, 119, 6, .1));
+      padding: 9px 2px 8px; display: grid; justify-items: center; gap: 1px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+      transition: transform .14s ease, border-color .15s ease, box-shadow .15s ease, opacity .15s ease;
+    }
+    [data-theme="light"] .star-amount { background: linear-gradient(160deg, rgba(251, 191, 36, .3), rgba(217, 119, 6, .14)); }
+    .star-amount span { font-size: 17px; line-height: 1.1; transition: transform .22s cubic-bezier(.2, .9, .3, 1.6); }
+    .star-amount b { font-size: 14.5px; letter-spacing: -.01em; }
+    .star-amount:hover { border-color: #fbbf24; box-shadow: 0 6px 18px rgba(217, 119, 6, .28); transform: translateY(-2px); }
+    .star-amount:active { transform: scale(.92); }
+    .star-amount:active span { transform: scale(1.28) rotate(-12deg); }
+    .star-amount.busy { opacity: .55; cursor: default; animation: starPulse .7s ease-in-out infinite alternate; }
+    [data-theme="light"] .star-amount.busy { opacity: .65; }
+    @keyframes starPulse { from { transform: scale(.96); } to { transform: scale(1.04); } }
+    .stars-meta { margin: 0; font-size: 12.5px; color: var(--muted); text-align: center; }
+    .stars-meta b { color: #fde68a; }
+    [data-theme="light"] .stars-meta b { color: #b45309; }
+    .stars-card.paid { animation: starsPaid .75s cubic-bezier(.2, .8, .3, 1.2); }
+    @keyframes starsPaid {
+      0% { box-shadow: var(--shadow); }
+      35% { box-shadow: 0 0 0 3px rgba(251, 191, 36, .55), 0 12px 34px rgba(217, 119, 6, .35); }
+      100% { box-shadow: var(--shadow); }
+    }
+
+    .partner-card .support-text { margin-bottom: 12px; }
+    .partner-link-row { display: flex; gap: 7px; margin-bottom: 9px; }
+    .partner-link {
+      flex: 1; min-width: 0; width: auto; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--muted); font: inherit; font-size: 12px;
+      padding: 10px 11px; outline: none; text-overflow: ellipsis;
+      transition: border-color .15s ease, color .15s ease, box-shadow .15s ease;
+    }
+    .partner-link:focus { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 3px rgba(167, 139, 250, .16); }
+    .partner-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .partner-actions .btn.small { width: 100%; padding: 10px 8px; }
+    .partner-actions .btn.copied { background: linear-gradient(140deg, #34d399, #059669); border-color: transparent; color: #fff; }
+    .partner-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 10px; }
+    .partner-stats .mini-stat { padding: 9px 5px; text-align: center; animation: cardIn .3s ease both; }
+    .partner-stats .mini-stat b { font-size: 17px; }
+    .partner-stats .mini-stat span { font-size: 10.5px; }
+    .partner-earned {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border-radius: 13px; padding: 10px 13px; font-size: 13px; color: var(--muted);
+      background: linear-gradient(135deg, rgba(251, 191, 36, .16), rgba(217, 119, 6, .1));
+      border: 1px solid rgba(251, 191, 36, .36);
+    }
+    .partner-earned b { color: #fde68a; font-size: 17px; }
+    [data-theme="light"] .partner-earned b { color: #b45309; }
 
     /* Bottom tabs */
     .tabbar {
@@ -386,6 +439,9 @@
     @media (max-width: 360px) {
       .game-tile-meta { display: none; }
       .piece-slot { min-height: 60px; }
+      .stars-grid { gap: 5px; }
+      .star-amount b { font-size: 13px; }
+      .partner-stats { gap: 5px; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
@@ -560,15 +616,37 @@
         <div class="card">
           <div class="support-emoji" aria-hidden="true">💜</div>
           <h2 class="support-title">Поддержать проект</h2>
-          <p class="support-text">Бот <b>бесплатный</b>, без рекламы и подписок. Если дневник помогает вам лучше понимать своё состояние, можно поддержать автора на Boosty — <b>любая сумма</b> помогает развитию проекта и новым функциям.</p>
-          <div class="support-actions">
-            <button class="btn" id="supportBtn" type="button">💜 Поддержать на Boosty</button>
-            <button class="btn ghost" id="shareBtn" type="button">📤 Поделиться ботом</button>
-          </div>
+          <p class="support-text" style="margin-bottom:0">Бот <b>бесплатный</b>, без рекламы и подписок. Если дневник помогает вам лучше понимать своё состояние, можно поддержать автора — <b>звёздами Telegram</b> или на Boosty. <b>Любая сумма</b> помогает развитию проекта.</p>
         </div>
+
+        <div class="card stars-card" id="starsCard">
+          <p class="label">⭐ Звёзды Telegram</p>
+          <p class="support-text">Звёзды — внутренняя валюта Telegram. Выберите сумму — откроется окно оплаты. Это добровольное пожертвование.</p>
+          <div class="stars-grid" id="starsGrid" role="group" aria-label="Сумма пожертвования звёздами"></div>
+          <p class="stars-meta" id="starsMeta">Загружаю…</p>
+        </div>
+
+        <div class="card partner-card" id="partnerCard">
+          <p class="label">🤝 Партнёрская программа</p>
+          <p class="support-text">Приглашайте друзей по своей ссылке и получайте <b id="partnerRateLabel">20%</b> от звёздных пожертвований приглашённых.</p>
+          <div class="partner-link-row">
+            <input class="partner-link" id="partnerLink" type="text" readonly aria-label="Партнёрская ссылка" placeholder="Ссылка появится внутри Telegram" />
+            <button class="btn ghost small" id="copyPartnerBtn" type="button" aria-label="Скопировать ссылку">📋</button>
+          </div>
+          <div class="partner-actions">
+            <button class="btn small" id="sharePartnerBtn" type="button">📤 Поделиться</button>
+            <button class="btn ghost small" id="supportBtn" type="button">💜 Boosty</button>
+          </div>
+          <div class="partner-stats" id="partnerStats"></div>
+          <div class="partner-earned"><span>Вознаграждение</span><b id="partnerEarned">0 ⭐</b></div>
+        </div>
+
         <div class="card">
           <p class="label">Приватность</p>
           <p class="fineprint">Данные хранятся только в вашем хранилище Cloudflare. Доступ к приложению есть только у владельца бота. В любой момент можно выгрузить данные командой /export или удалить всё командой /delete. Бот не ставит диагнозов и не заменяет специалиста.</p>
+          <div style="margin-top:12px">
+            <button class="btn ghost" id="shareBtn" type="button">📤 Поделиться ботом</button>
+          </div>
         </div>
       </section>
     </main>
@@ -721,6 +799,7 @@
         if (tab === 'reports') loadProfileForReports();
         if (tab === 'games') renderGamesHub();
         else if (activeGame === 'breath') stopBreath();
+        if (tab === 'support') loadSupport();
       }
 
       /* ------------------------------ today ------------------------------ */
@@ -990,13 +1069,198 @@
       });
 
       /* ------------------------------ support ------------------------------ */
+      var supportState = {
+        loaded: false,
+        loading: false,
+        amounts: [15, 50, 100, 250, 500],
+        stars: { total: 0, count: 0 },
+        partner: null,
+        localBonus: { total: 0, count: 0, until: 0 }
+      };
+      var SHARE_TEXT = 'Личный дневник настроения с ИИ-итогами и мини-игрой';
+
+      function plural(n, one, few, many) {
+        var n10 = n % 10, n100 = n % 100;
+        if (n10 === 1 && n100 !== 11) return one;
+        if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+        return many;
+      }
+
+      function renderStarsAmounts() {
+        var grid = document.getElementById('starsGrid');
+        if (!grid) return;
+        grid.innerHTML = supportState.amounts.map(function (amount) {
+          return '<button type="button" class="star-amount" data-amount="' + amount +
+            '" aria-label="Пожертвовать ' + amount + ' звёзд"><span aria-hidden="true">⭐</span><b>' + amount + '</b></button>';
+        }).join('');
+      }
+
+      function renderSupportStars() {
+        var meta = document.getElementById('starsMeta');
+        if (!meta) return;
+        var bonusActive = Date.now() < supportState.localBonus.until;
+        var total = Math.max(supportState.stars.total || 0, bonusActive ? supportState.localBonus.total : 0);
+        var count = Math.max(supportState.stars.count || 0, bonusActive ? supportState.localBonus.count : 0);
+        if (count > 0) {
+          meta.innerHTML = 'Уже поддержано: <b>' + total + ' ⭐</b> · ' + count + ' ' + plural(count, 'донат', 'доната', 'донатов');
+        } else {
+          meta.textContent = supportState.loaded ? 'Пока нет донатов — станьте первым 💜' : 'Загружаю…';
+        }
+      }
+
+      function renderPartner() {
+        var p = supportState.partner;
+        var input = document.getElementById('partnerLink');
+        if (!p || !input) return;
+        input.value = p.link;
+        document.getElementById('partnerRateLabel').textContent = Math.round((p.rate || 0.2) * 100) + '%';
+        var stats = [
+          { label: 'Переходы', value: p.clicks || 0 },
+          { label: 'Пришли', value: p.starts || 0 },
+          { label: 'Донаты', value: p.donations || 0 },
+          { label: 'Звёзды', value: p.stars || 0 }
+        ];
+        document.getElementById('partnerStats').innerHTML = stats.map(function (item, i) {
+          return '<div class="mini-stat" style="animation-delay:' + (i * 45) + 'ms"><b>' + item.value + '</b><span>' + item.label + '</span></div>';
+        }).join('');
+        document.getElementById('partnerEarned').textContent = (p.earned || 0) + ' ⭐';
+      }
+
+      function loadSupport(force) {
+        if (!tg || !tg.initData) return;
+        if (supportState.loading) return;
+        if (supportState.loaded && !force && supportState.lastLoadedAt && Date.now() - supportState.lastLoadedAt < 1500) {
+          return;
+        }
+        supportState.loading = true;
+        api('/api/support', {}).then(function (data) {
+          supportState.loaded = true;
+          supportState.lastLoadedAt = Date.now();
+          supportState.stars = data.stars || { total: 0, count: 0 };
+          supportState.partner = data.partner || null;
+          if (Array.isArray(data.amounts) && data.amounts.length) {
+            var joined = data.amounts.join(',');
+            if (joined !== supportState.amounts.join(',')) {
+              supportState.amounts = data.amounts;
+              renderStarsAmounts();
+            }
+          }
+          renderSupportStars();
+          renderPartner();
+        }).catch(function () {
+          if (!supportState.loaded) {
+            var meta = document.getElementById('starsMeta');
+            if (meta) meta.textContent = 'Не удалось загрузить данные поддержки.';
+          }
+        }).then(function () {
+          supportState.loading = false;
+        });
+      }
+
+      function copyText(text) {
+        function legacy() {
+          var input = document.getElementById('partnerLink');
+          if (!input) return false;
+          var previous = input.value;
+          input.value = text;
+          input.focus();
+          input.select();
+          try { input.setSelectionRange(0, text.length); } catch (e) {}
+          var ok = false;
+          try { ok = document.execCommand('copy'); } catch (e) {}
+          input.value = previous;
+          input.blur();
+          return ok;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).then(function () { return true; }).catch(function () { return legacy(); });
+        }
+        return Promise.resolve(legacy());
+      }
+
+      document.getElementById('starsGrid').addEventListener('click', function (e) {
+        var btn = e.target.closest('.star-amount');
+        if (!btn || btn.disabled) return;
+        var amount = Number(btn.dataset.amount);
+        if (!tg || !tg.initData) { handleError({ status: 401 }); return; }
+        if (!tg.openInvoice) {
+          toast('Обновите Telegram, чтобы оплачивать звёздами');
+          haptic('error');
+          return;
+        }
+        btn.disabled = true;
+        btn.classList.add('busy');
+        haptic('light');
+        api('/api/donate', { amount: amount }).then(function (data) {
+          btn.disabled = false;
+          btn.classList.remove('busy');
+          if (!data.invoiceLink) throw new Error('Не удалось создать счёт');
+          tg.openInvoice(data.invoiceLink, function (status) {
+            if (status === 'paid') {
+              haptic('success');
+              toast('Спасибо! ' + amount + ' ⭐ получены 💜');
+              var prev = supportState.localBonus;
+              var active = Date.now() < prev.until;
+              var prevTotal = active ? prev.total : (supportState.stars.total || 0);
+              var prevCount = active ? prev.count : (supportState.stars.count || 0);
+              supportState.localBonus = {
+                total: Math.max(prevTotal, supportState.stars.total || 0) + amount,
+                count: Math.max(prevCount, supportState.stars.count || 0) + 1,
+                until: Date.now() + 9000
+              };
+              renderSupportStars();
+              var card = document.getElementById('starsCard');
+              if (card) restartAnim(card, 'paid');
+              setTimeout(function () { loadSupport(true); }, 1600);
+              setTimeout(function () { renderSupportStars(); }, 9300);
+            } else if (status === 'cancelled') {
+              toast('Оплата отменена');
+            } else if (status === 'failed') {
+              toast('Не удалось оплатить. Попробуйте ещё раз');
+              haptic('error');
+            }
+          });
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.classList.remove('busy');
+          handleError(err);
+        });
+      });
+
+      document.getElementById('copyPartnerBtn').addEventListener('click', function () {
+        var p = supportState.partner;
+        if (!p) return;
+        var btn = this;
+        copyText(p.link).then(function (ok) {
+          if (ok) {
+            haptic('success');
+            toast('Партнёрская ссылка скопирована ✓');
+            btn.textContent = '✓';
+            restartAnim(btn, 'copied');
+            setTimeout(function () { btn.textContent = '📋'; btn.classList.remove('copied'); }, 1200);
+          } else {
+            haptic('error');
+            toast('Не удалось скопировать. Выделите ссылку и скопируйте вручную');
+            var input = document.getElementById('partnerLink');
+            if (input) { input.focus(); input.select(); }
+          }
+        });
+      });
+
+      document.getElementById('partnerLink').addEventListener('focus', function () { this.select(); });
+
+      document.getElementById('sharePartnerBtn').addEventListener('click', function () {
+        var url = supportState.partner ? supportState.partner.link : BOT_URL;
+        openExternal('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(SHARE_TEXT), true);
+      });
+
       document.getElementById('supportBtn').addEventListener('click', function () {
         openExternal(SUPPORT_URL, false);
       });
+
       document.getElementById('shareBtn').addEventListener('click', function () {
-        var share = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_URL) + '&text=' +
-          encodeURIComponent('Личный дневник настроения с ИИ-итогами и мини-игрой');
-        openExternal(share, true);
+        var url = supportState.partner ? supportState.partner.link : BOT_URL;
+        openExternal('https://t.me/share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(SHARE_TEXT), true);
       });
 
       /* ------------------------------ games hub ------------------------------ */
@@ -1722,11 +1986,16 @@
         initBoardDom();
         newGame();
         renderGamesHub();
+        renderStarsAmounts();
+        renderSupportStars();
         if (!tg || !tg.initData) {
+          var starsMeta = document.getElementById('starsMeta');
+          if (starsMeta) starsMeta.textContent = 'Оплата звёздами доступна при открытии приложения из Telegram.';
           showBanner('Это приложение работает внутри Telegram. Откройте бота @forketreaper_bot и нажмите «📊 Дневник». Игры доступны и здесь.');
           renderTodaySummary();
           return;
         }
+        loadSupport(true);
         fetchEntries('week').then(function () {
           renderTodaySummary();
           renderConsent();

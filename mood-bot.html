@@ -202,6 +202,9 @@
     .support-card p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
     .support-note { margin: 14px 0 0 !important; font-size: 12.5px !important; }
     .support-emoji { font-size: 36px; margin-bottom: 6px; }
+    .support-alt { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); display: grid; gap: 10px; }
+    .support-alt .btn { width: 100%; }
+    .support-alt .support-note { margin: 0 !important; }
     .site-footer { border-top: 1px solid var(--border); padding: 30px 0 36px; margin-top: 20px; }
     .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
     .footer-brand p { margin: 8px 0 0; color: var(--muted); font-size: 13.5px; max-width: 420px; }
@@ -373,7 +376,7 @@
         <div>
           <p class="eyebrow" data-en="Support the project" data-ru="Поддержать проект">Поддержать проект</p>
           <h2 data-en="Free for everyone — supported by you" data-ru="Бесплатно для всех — при поддержке читателей">Бесплатно для всех — при поддержке читателей</h2>
-          <p class="section-lead" data-en="The bot has no ads and no paid plans. If it helps you feel better and understand yourself, you can support the creator with any amount on Boosty." data-ru="У бота нет рекламы и платных тарифов. Если он помогает вам лучше понимать себя, вы можете поддержать автора любой суммой на Boosty.">У бота нет рекламы и платных тарифов. Если он помогает вам лучше понимать себя, вы можете поддержать автора любой суммой на Boosty.</p>
+          <p class="section-lead" data-en="The bot has no ads and no paid plans. If it helps you feel better and understand yourself, you can support the creator with any amount on Boosty or with Telegram Stars right inside the bot." data-ru="У бота нет рекламы и платных тарифов. Если он помогает вам лучше понимать себя, вы можете поддержать автора любой суммой на Boosty или звёздами Telegram прямо в боте.">У бота нет рекламы и платных тарифов. Если он помогает вам лучше понимать себя, вы можете поддержать автора любой суммой на Boosty или звёздами Telegram прямо в боте.</p>
         </div>
         <div class="support-card">
           <div class="support-emoji" aria-hidden="true">💜</div>
@@ -381,6 +384,10 @@
           <p data-en="Any amount helps develop new features and keep the project free and ad-free." data-ru="Любая сумма помогает развивать новые функции и оставлять проект бесплатным и без рекламы.">Любая сумма помогает развивать новые функции и оставлять проект бесплатным и без рекламы.</p>
           <a class="btn btn-primary" href="https://boosty.to/indexcoder793" target="_blank" rel="noopener noreferrer" data-en="💜 Support on Boosty" data-ru="💜 Поддержать на Boosty">💜 Поддержать на Boosty</a>
           <p class="support-note" data-en="You'll be redirected to the creator's Boosty page. Any amount is appreciated." data-ru="Вы перейдёте на страницу автора в Boosty. Любая сумма очень помогает.">Вы перейдёте на страницу автора в Boosty. Любая сумма очень помогает.</p>
+          <div class="support-alt">
+            <a class="btn btn-secondary" href="https://t.me/forketreaper_bot" target="_blank" rel="noopener noreferrer" data-en="⭐ Donate Telegram Stars" data-ru="⭐ Поддержать звёздами Telegram">⭐ Поддержать звёздами Telegram</a>
+            <p class="support-note" data-en="In the bot: /donate. Partner program: 20% of Stars donated by invited friends via /partner." data-ru="В боте: /donate. Партнёрская программа: 20% от звёздных пожертвований приглашённых — /partner.">В боте: /donate. Партнёрская программа: 20% от звёздных пожертвований приглашённых — /partner.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -430,6 +437,18 @@
           locale: 'en_US'
         }
       };
+
+      /* Partner links: ?ref=<code> attributes all bot buttons to that partner. */
+      var refPartner = '';
+      try {
+        refPartner = (new URLSearchParams(location.search).get('ref') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+      } catch (e) {}
+      if (refPartner.length >= 4) {
+        document.querySelectorAll('a[href^="https://t.me/forketreaper_bot"]').forEach(function (a) {
+          var href = a.getAttribute('href') || '';
+          if (href.indexOf('?') === -1) a.setAttribute('href', 'https://t.me/forketreaper_bot?start=ref_' + refPartner);
+        });
+      }
 
       function setText(id, value) {
         var el = document.getElementById(id);
